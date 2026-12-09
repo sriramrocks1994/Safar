@@ -1,7 +1,7 @@
 {
-  "name": "Chalo Kitna – Mumbai fare compare",
-  "short_name": "Chalo Kitna",
-  "description": "Compare bike taxi, auto and cab fares in Mumbai and open Uber, Ola or Rapido in one tap.",
+  "name": "Safar – Mumbai ride fares",
+  "short_name": "Safar",
+  "description": "All your rides in one place. Right fare, right time, right place.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

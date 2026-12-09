@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chalo Kitna – Mumbai fares</title>
-<meta name="claude:search" content="A mobile fare comparison app for Mumbai rides. Pick a pickup and drop point and see estimated bike taxi, auto and cab fares side by side, with peak prices, buttons to open Uber, Ola and Rapido, and a log of what you actually paid. Black and taxi-yellow styling like a Mumbai kaali-peeli.">
+<title>Safar – Mumbai ride fares</title>
+<meta name="claude:search" content="Safar, a mobile fare comparison app for Mumbai rides. Pick a pickup and drop point to see an animated route map and estimated Uber, Ola and Rapido bike, auto, cab, sedan and SUV prices side by side, with buttons to open each app. Black and taxi-yellow styling like a Mumbai kaali-peeli.">
 <meta name="theme-color" content="#ffc72c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -49,7 +49,7 @@ section{padding:22px 0;border-bottom:1px solid var(--line)}
 @keyframes spDash{to{stroke-dashoffset:-32}}
 @keyframes spCity{to{transform:translateX(-40px)}}
 </style>
-<div id="splash" aria-label="Loading Chalo Kitna" role="img">
+<div id="splash" aria-label="Loading Safar" role="img">
   <div>
     <svg viewBox="0 0 400 210" aria-hidden="true">
       <g class="sp-city" fill="#141414" opacity=".9">
@@ -74,8 +74,8 @@ section{padding:22px 0;border-bottom:1px solid var(--line)}
         <g class="sp-wheel"><circle cx="110" cy="170" r="10" fill="#2b2b2b" stroke="#ffc72c" stroke-width="3"/><path d="M110 162 v16 M102 170 h16" stroke="#ffc72c" stroke-width="2"/></g>
       </g>
     </svg>
-    <div class="t">Chalo Kitna</div>
-    <div class="s">Finding the cheapest ride across Mumbai…</div>
+    <div class="t">Safar</div>
+    <div class="s">All your rides in one place</div><div class="s" style="font-weight:600">Right fare. Right time. Right place.</div>
   </div>
 </div>
 <script>
@@ -98,7 +98,7 @@ header p{margin:0;font-size:14px;font-weight:500}
 <header>
   <div class="wrap">
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg>
-    <div><h1>Chalo Kitna</h1><p>Compare Mumbai bike, auto &amp; cab fares</p></div>
+    <div><h1>Safar</h1><p>All your rides in one place. Right fare, right time, right place.</p></div>
   </div>
   <div class="check"></div>
 </header>
@@ -215,7 +215,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 </style>
 <section>
   <h2>Your fares</h2>
-  <p class="small" style="margin:0">Add what you actually paid. Chalo Kitna learns which app is usually cheaper for you. Saved only on this phone.</p>
+  <p class="small" style="margin:0">Add what you actually paid. Safar learns which app is usually cheaper for you. Saved only on this phone.</p>
   <form class="log" id="logForm">
     <div class="row2" style="margin-top:0">
       <label style="flex-basis:100%"><span class="small">Ride you took</span><select id="lRide"></select></label>
@@ -243,7 +243,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
   <p>Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
-  <p>Chalo Kitna is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>; app prices tuned with real fares from December 2026.</p>
+  <p>Safar is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>; app prices tuned with real fares from December 2026.</p>
 </footer>
 </main>
 
