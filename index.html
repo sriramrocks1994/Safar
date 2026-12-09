@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chalo Kitna – Mumbai fares</title>
+<meta name="claude:search" content="A mobile fare comparison app for Mumbai rides. Pick a pickup and drop point and see estimated bike taxi, auto and cab fares side by side, with peak prices, buttons to open Uber, Ola and Rapido, and a log of what you actually paid. Black and taxi-yellow styling like a Mumbai kaali-peeli.">
+<meta name="theme-color" content="#ffc72c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, quick, street-smart Mumbai
+   IDEA: a kaali-peeli taxi meter and its fare card
+   PICTURE: the fare comparison bars, read like a meter strip
+   COLOUR and TYPE: taxi yellow + black, green for cheapest; Barlow Condensed numbers, Barlow text
+   LAYOUT: one phone-width column: route ticket, comparison, per-mode apps, your fares, offers */
+:root{color-scheme:light dark;--bg:light-dark(#fafaf7,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#e3e1da,#2e2e2e);--y:#ffc72c;--k:#141414;--g:light-dark(#11804a,#3ccf86);--gbg:light-dark(#e3f5eb,#143322)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05}
+h2{font-size:26px;margin:0 0 4px}
+.small{font-size:13px;color:var(--mut)}
+button,select,input{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--y);color:var(--k)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
+header h1{font-size:34px;margin:0}
+header p{margin:0;font-size:14px;font-weight:500}
+.check{height:10px;background:repeating-linear-gradient(90deg,#141414 0 10px,#ffc72c 10px 20px)}
+</style>
+<header>
+  <div class="wrap">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg>
+    <div><h1>Chalo Kitna</h1><p>Compare Mumbai bike, auto &amp; cab fares</p></div>
+  </div>
+  <div class="check"></div>
+</header>
+
+<style>
+.trip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:-1px}
+.field{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:center}
+.field.loc{grid-template-columns:22px 1fr 48px}
+.gps{min-width:48px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--y);color:var(--k);display:grid;place-items:center}
+.dot{width:14px;height:14px;border-radius:50%;margin:auto;border:3px solid var(--ink)}
+.dot.b{background:var(--ink)}
+.vline{width:2px;height:14px;background:var(--line);margin:2px 0 2px 10px}
+.trip input,.trip select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row2>*{flex:1 1 140px}
+.btn{min-height:44px;border-radius:10px;border:0;padding:10px 14px;font-weight:600}
+.btn.main{background:var(--k);color:var(--y)}
+:root[data-theme=dark] .btn.main{background:var(--y);color:var(--k)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.main{background:var(--y);color:var(--k)}}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.err{color:#c0392b;font-size:14px;margin:8px 0 0;min-height:0}
+</style>
+<main class="wrap">
+<section style="border:0;padding-top:16px">
+  <form class="trip" id="tripForm" autocomplete="off">
+    <div class="field loc"><span class="dot"></span><input id="from" list="places" placeholder="Pickup, e.g. Andheri Station" aria-label="Pickup"><button type="button" class="gps" id="gps" aria-label="Use my current location" title="Use my current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button></div>
+    <p class="small" id="gpsNote" style="margin:6px 0 0 32px">Tap ⌖ to use your current location, or pick any area.</p>
+    <div class="vline"></div>
+    <label class="field"><span class="dot b"></span><input id="to" list="places" placeholder="Drop, e.g. BKC" aria-label="Drop"></label>
+    <datalist id="places"></datalist>
+    <div class="row2">
+      <label><span class="small">When</span>
+        <select id="when"><option value="now">Leaving now</option><option value="peak">Peak (8–11am, 5–9pm)</option><option value="day">Off-peak daytime</option><option value="night">Night (12–5am)</option></select></label>
+      <label><span class="small">Distance (km) – optional</span><input id="km" type="number" inputmode="decimal" min="0.5" max="80" step="0.1" placeholder="Auto"></label>
+    </div>
+    <div class="row2">
+      <button class="btn ghost" type="button" id="swap">⇅ Swap</button>
+      <button class="btn main" type="submit">Compare fares</button>
+    </div>
+    <p class="err" id="err"></p>
+  </form>
+</section>
+
+<style>
+#results[hidden]{display:none}
+.sum{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.best{background:var(--gbg);color:var(--g);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600}
+.best b{font-family:"Barlow Condensed";font-size:24px}
+.bars{display:grid;gap:12px;margin-top:8px}
+.bar .top{display:flex;justify-content:space-between;gap:8px}
+.bar .top span:last-child{white-space:nowrap;font-family:"Barlow Condensed";font-weight:700;font-size:22px}
+.track{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:7px}
+.track .pk{background:repeating-linear-gradient(45deg,var(--y) 0 6px,transparent 6px 10px);opacity:.8}
+.track .nm{background:var(--ink)}
+.bar.win .track .nm{background:var(--g)}
+.bar .peak{font-size:13px;color:var(--mut)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:5px;vertical-align:middle;margin-right:5px}
+</style>
+<section id="results" hidden>
+  <div class="sum"><h2 id="routeTitle">Your trip</h2><span class="small" id="routeMeta"></span></div>
+  <div class="best" id="best"></div>
+  <div class="bars" id="bars"></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Normal fare</span><span><i style="background:repeating-linear-gradient(45deg,#ffc72c 0 6px,transparent 6px 10px)"></i>Up to peak (1.5×)</span></div>
+</section>
+
+<style>
+.mode{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.mode h3{margin:0;font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.apps{display:grid;gap:8px;margin-top:10px}
+.app{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.app .hint{font-size:13px;color:var(--mut)}
+.app .hint.good{color:var(--g);font-weight:600}
+.app a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;background:var(--y);color:var(--k);font-weight:600;text-decoration:none;white-space:nowrap}
+.app a.plain{background:transparent;border:1px solid var(--line);color:var(--ink)}
+</style>
+<section id="modesSec" hidden>
+  <h2>Check live prices</h2>
+  <p class="small" style="margin:0">Every app uses the same government rate card in Mumbai, so the price each app shows you right now depends on demand and offers. Tap to open each app with your trip.</p>
+  <div id="modes"></div>
+</section>
+
+<style>
+.log{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.log .row2 select,.log .row2 input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.hist{list-style:none;padding:0;margin:12px 0 0}
+.hist li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.hist .amt{font-family:"Barlow Condensed";font-weight:700;font-size:19px;white-space:nowrap}
+.x{border:0;background:none;color:var(--mut);min-width:44px;min-height:44px;font-size:18px}
+.stats{display:grid;gap:6px;margin-top:10px}
+.stat{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.stat b{white-space:nowrap}
+</style>
+<section>
+  <h2>Your fares</h2>
+  <p class="small" style="margin:0">Add what you actually paid. Chalo Kitna learns which app is usually cheaper for you. Saved only on this phone.</p>
+  <form class="log" id="logForm">
+    <div class="row2" style="margin-top:0">
+      <label><span class="small">App</span><select id="lApp"><option value="rapido">Rapido</option><option value="uber">Uber</option><option value="ola">Ola</option><option value="street">Street meter</option></select></label>
+      <label><span class="small">Ride</span><select id="lMode"><option value="bike">Bike</option><option value="auto">Auto</option><option value="cab">Cab</option></select></label>
+      <label><span class="small">Paid (₹)</span><input id="lPaid" type="number" inputmode="numeric" min="1" max="5000" placeholder="e.g. 140"></label>
+    </div>
+    <p class="small" id="logRoute" style="margin:8px 0 0">Compare a trip first, so the ride is matched to its distance.</p>
+    <div class="row2"><button class="btn main" type="submit">Save fare</button></div>
+    <p class="err" id="logErr"></p>
+  </form>
+  <div class="stats" id="stats"></div>
+  <ul class="hist" id="hist"></ul>
+</section>
+
+<style>
+.offer{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.code{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:18px;border:2px dashed var(--ink);border-radius:8px;padding:4px 10px;background:transparent;color:var(--ink);min-height:44px;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;background:var(--y);color:var(--k);border-radius:6px;padding:1px 6px;margin-right:6px}
+</style>
+<section>
+  <h2>Offers</h2>
+  <p class="small" style="margin:0" id="offerNote">Tap a code to copy it, then apply it in that app.</p>
+  <div id="offers"></div>
+</section>
+
+<footer class="small" style="padding:20px 0 40px">
+  <p>Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
+  <p>Chalo Kitna is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>.</p>
+</footer>
+</main>
+
+<script>
+{
+// ===== Settings you can update =====
+const RATES = { // minimum fare covers first 1.5 km
+  bike:  {min:15, minKm:1.5, perKm:10.27},
+  auto:  {min:27, minKm:1.5, perKm:18.22},
+  cab:   {min:33, minKm:1.5, perKm:21.90},   // non-AC (kaali-peeli meter)
+  cabAC: {min:36, minKm:1.5, perKm:24.09}    // AC, about 10% more
+};
+const UPDATED = 'September 2026';
+const PEAK = 1.5, NIGHT_METER = 1.25, ROAD_FACTOR = 1.35;
+// Offers: replace these examples with real, current offers before launch.
+const OFFERS = [
+  {app:'Rapido', text:'Example: 50% off your first auto ride', code:'EXAMPLE50', sample:true},
+  {app:'Uber', text:'Example: ₹30 off Moto rides this week', code:'EXAMPLE30', sample:true},
+  {app:'Ola', text:'Example: 10% back with a partner bank card', code:'', sample:true}
+];
+const APPS = {
+  uber:   {name:'Uber',   pkg:'com.ubercab'},
+  ola:    {name:'Ola',    pkg:'com.olacabs.customer'},
+  rapido: {name:'Rapido', pkg:'com.rapido.passenger'}
+};
+const MODES = [
+  {id:'bike', name:'Bike taxi', rate:'bike', apps:{rapido:'Rapido Bike', uber:'Uber Moto', ola:'Ola Bike'}},
+  {id:'auto', name:'Auto', rate:'auto', apps:{rapido:'Rapido Auto', uber:'Uber Auto', ola:'Ola Auto'}, street:{name:'Street auto (meter)', rate:'auto'}},
+  {id:'cab', name:'Cab (AC)', rate:'cabAC', apps:{uber:'Uber Go', ola:'Ola Mini', rapido:'Rapido Cab'}, street:{name:'Kaali-peeli taxi (meter, non-AC)', rate:'cab'}}
+];
+// Popular Mumbai places [name, lat, lng] (approximate centre points)
+const PLACES = [
+['Airoli',19.1590,72.9990],
+['Airport T1 (Domestic), Santacruz',19.0955,72.8530],
+['Airport T2 (International), Sahar',19.0985,72.8711],
+['Andheri East, Chakala',19.1110,72.8660],
+['Andheri Station',19.1197,72.8464],
+['Badlapur Station',19.1660,73.2390],
+['Bandra Bandstand',19.0465,72.8200],
+['Bandra Kurla Complex (BKC)',19.0660,72.8680],
+['Bandra Station',19.0544,72.8406],
+['Belapur CBD',19.0190,73.0390],
+['Bhandup',19.1440,72.9370],
+['Bhayander Station',19.3010,72.8510],
+['Borivali Station',19.2290,72.8570],
+['Breach Candy',18.9700,72.8050],
+['Byculla Station',18.9767,72.8327],
+['Chandivali',19.1120,72.8960],
+['Charkop, Kandivali West',19.2060,72.8300],
+['Charni Road Station',18.9520,72.8180],
+['Chembur',19.0622,72.9000],
+['Chinchpokli',18.9870,72.8330],
+['Churchgate Station',18.9353,72.8270],
+['Colaba Causeway',18.9149,72.8258],
+['Crawford Market',18.9476,72.8340],
+['CSMT Station',18.9398,72.8355],
+['Cuffe Parade',18.9100,72.8160],
+['Currey Road',18.9940,72.8340],
+['Dadar Station',19.0186,72.8424],
+['Dahisar',19.2500,72.8590],
+['Dharavi',19.0400,72.8550],
+['Diva',19.1880,73.0430],
+['Dombivli Station',19.2180,73.0860],
+['Elphinstone / Prabhadevi Station',19.0076,72.8358],
+['Fort (Flora Fountain)',18.9320,72.8320],
+['Gateway of India',18.9220,72.8347],
+['Ghatkopar Station',19.0860,72.9081],
+['Girgaon Chowpatty',18.9548,72.8148],
+['Gorai',19.2450,72.8010],
+['Goregaon Station',19.1647,72.8491],
+['Govandi',19.0550,72.9150],
+['Grant Road Station',18.9634,72.8159],
+['Haji Ali',18.9827,72.8090],
+['Hiranandani Estate, Thane',19.2600,72.9750],
+['IIT Bombay, Powai',19.1334,72.9133],
+['Infinity Mall, Malad',19.1840,72.8350],
+['Jogeshwari Station',19.1360,72.8490],
+['Juhu Beach',19.0988,72.8267],
+['Kala Ghoda',18.9280,72.8320],
+['Kalina (Mumbai University)',19.0730,72.8600],
+['Kalwa',19.1960,72.9930],
+['Kalyan Station',19.2350,73.1300],
+['Kandivali Station',19.2040,72.8520],
+['Kanjurmarg',19.1290,72.9280],
+['Khar Station',19.0690,72.8400],
+['Kharghar',19.0470,73.0700],
+['Kopar Khairane',19.1030,73.0110],
+['Kurla Station',19.0654,72.8794],
+['Lokhandwala, Andheri West',19.1410,72.8270],
+['Lower Parel',18.9960,72.8300],
+['Mahalaxmi Racecourse',18.9827,72.8193],
+['Mahim',19.0410,72.8400],
+['Malabar Hill',18.9548,72.8040],
+['Malad East',19.1870,72.8620],
+['Malad Station',19.1868,72.8487],
+['Mankhurd',19.0480,72.9320],
+['Marine Drive',18.9440,72.8230],
+['Marine Lines Station',18.9450,72.8240],
+['Marol',19.1190,72.8820],
+['Masjid Bunder',18.9510,72.8380],
+['Matunga',19.0272,72.8556],
+['Matunga Road (Western)',19.0277,72.8460],
+['Mira Road',19.2810,72.8560],
+['Mulund Station',19.1720,72.9570],
+['Mumbai Central Station',18.9696,72.8194],
+['Mumbra',19.1760,73.0220],
+['Nahur',19.1550,72.9460],
+['Naigaon',19.3510,72.8460],
+['Nalasopara',19.4180,72.8190],
+['Nariman Point',18.9256,72.8242],
+['Nerul',19.0330,73.0180],
+['NESCO, Goregaon',19.1530,72.8530],
+['Oberoi Mall, Goregaon',19.1730,72.8600],
+['Oshiwara',19.1490,72.8340],
+['Pali Hill, Bandra',19.0680,72.8270],
+['Panvel Station',18.9900,73.1210],
+['Parel',19.0030,72.8420],
+['Phoenix Marketcity, Kurla',19.0866,72.8890],
+['Powai, Hiranandani',19.1176,72.9060],
+['Prabhadevi (Siddhivinayak)',19.0169,72.8304],
+['R City Mall, Ghatkopar',19.0990,72.9160],
+['Ram Mandir',19.1510,72.8500],
+['Saki Naka',19.1040,72.8880],
+['Sandhurst Road',18.9610,72.8390],
+['Sanpada',19.0640,73.0090],
+['Santacruz Station',19.0817,72.8416],
+['Seawoods',19.0210,73.0190],
+['SEEPZ',19.1270,72.8740],
+['Seven Bungalows, Andheri West',19.1290,72.8190],
+['Sewri',18.9990,72.8590],
+['Shivaji Park',19.0269,72.8381],
+['Sion',19.0434,72.8640],
+['Tardeo',18.9700,72.8130],
+['Teen Hath Naka, Thane',19.1940,72.9640],
+['Thakur Village, Kandivali East',19.2090,72.8750],
+['Thane Station',19.1860,72.9750],
+['Ulhasnagar',19.2180,73.1630],
+['Vakola, Santacruz East',19.0800,72.8550],
+['Vasai Road',19.3820,72.8320],
+['Vashi',19.0750,72.9990],
+['Versova',19.1310,72.8150],
+['Vidyavihar',19.0790,72.8970],
+['Vikhroli',19.1110,72.9280],
+['Vile Parle Station',19.0996,72.8436],
+['Virar Station',19.4550,72.8110],
+['Viviana Mall, Thane',19.2090,72.9720],
+['Wadala Road',19.0163,72.8592],
+['Wankhede Stadium',18.9389,72.8258],
+['Worli Sea Face',19.0094,72.8156]
+];
+// ===================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+$('upd').textContent = UPDATED;
+$('places').innerHTML = PLACES.map(p => '<option value="' + esc(p[0]) + '">').join('');
+
+let here = null; // [label, lat, lng] from the phone's GPS
+const find = v => { if (here && v.trim() === here[0]) return here; v = v.trim().toLowerCase(); return PLACES.find(p => p[0].toLowerCase() === v) || PLACES.find(p => v.length > 2 && p[0].toLowerCase().includes(v)); };
+const hav = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1]-a[1]), dLo = r(b[2]-a[2]);
+  const h = Math.sin(dLa/2)**2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLo/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fare = (rate, km) => { const r = RATES[rate]; return km <= r.minKm ? r.min : r.min + (km - r.minKm) * r.perKm; };
+const period = w => { if (w !== 'now') return w; const h = new Date().getHours();
+  return h < 5 ? 'night' : ((h >= 8 && h < 11) || (h >= 17 && h < 21)) ? 'peak' : 'day'; };
+
+async function roadKm(a, b){ // live road distance where the network allows, else straight line x road factor
+  try{
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + a[2] + ',' + a[1] + ';' + b[2] + ',' + b[1] + '?overview=false', {signal: ctl.signal});
+    clearTimeout(t); const j = await r.json();
+    if (j.routes && j.routes[0]) return {km: j.routes[0].distance / 1000, src: 'road route'};
+  }catch(e){}
+  return {km: Math.max(0.8, hav(a, b) * ROAD_FACTOR), src: 'estimated distance'};
+}
+
+function bookLink(app, a, b){
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  if (app === 'uber' && a && b){
+    const q = 'action=setPickup&pickup[latitude]=' + a[1] + '&pickup[longitude]=' + a[2] + '&pickup[nickname]=' + encodeURIComponent(a[0]) +
+      '&dropoff[latitude]=' + b[1] + '&dropoff[longitude]=' + b[2] + '&dropoff[nickname]=' + encodeURIComponent(b[0]);
+    return 'https://m.uber.com/ul/?' + q;
+  }
+  const pkg = APPS[app].pkg;
+  return isAndroid ? 'intent://#Intent;package=' + pkg + ';end' : 'https://play.google.com/store/apps/details?id=' + pkg;
+}
+
+let trip = null;
+const logKey = 'chalokitna.fares.v1';
+
+// How a user's past fares on an app+mode compare with the estimate
+function personal(app, mode){
+  const rows = store.get(logKey, []).filter(r => r.app === app && r.mode === mode && r.est > 0);
+  if (!rows.length) return null;
+  const avg = rows.reduce((s, r) => s + r.paid / r.est, 0) / rows.length;
+  return {pct: Math.round((avg - 1) * 100), n: rows.length};
+}
+
+function render(){
+  const {a, b, km, src, per} = trip;
+  const meterMult = per === 'night' ? NIGHT_METER : 1;
+  const appMult = per === 'peak' ? 1.2 : 1; // typical busy-time markup for the headline figure
+  const opts = [];
+  MODES.forEach(m => {
+    const base = fare(m.rate, km);
+    opts.push({mode: m.id, label: m.name + ' (app)', normal: base * appMult, peak: base * PEAK});
+    if (m.street){ const s = fare(m.street.rate, km) * meterMult; opts.push({mode: m.id, label: m.street.name, normal: s, peak: s}); }
+  });
+  const max = Math.max(...opts.map(o => o.peak));
+  const win = opts.reduce((x, o) => o.normal < x.normal ? o : x, opts[0]);
+  const mins = sp => Math.round(km / sp * 60);
+  const sp = per === 'peak' ? 15 : per === 'night' ? 30 : 22;
+  $('routeTitle').textContent = (a ? a[0] : 'Pickup') + ' → ' + (b ? b[0] : 'Drop');
+  $('routeMeta').textContent = km.toFixed(1) + ' km · ' + src + ' · cab ~' + mins(sp) + ' min, bike ~' + mins(sp * 1.35) + ' min';
+  $('best').innerHTML = 'Cheapest: ' + esc(win.label) + ' <b>' + rs(win.normal) + '</b>' +
+    (per === 'peak' ? '<div class="small" style="color:inherit;font-weight:500">Busy time: app prices shown are about 1.2× normal.</div>' : '');
+  $('bars').innerHTML = opts.map(o =>
+    '<div class="bar' + (o === win ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
+    '<div class="track"><i class="pk" style="width:' + (o.peak / max * 100).toFixed(1) + '%"></i><i class="nm" style="width:' + (o.normal / max * 100).toFixed(1) + '%"></i></div>' +
+    (o.peak > o.normal + 1 ? '<div class="peak">Up to ' + rs(o.peak) + ' at the busiest times</div>' : '<div class="peak">Fixed meter fare' + (per === 'night' ? ', midnight rate' : '') + '</div>') + '</div>').join('');
+  $('modes').innerHTML = MODES.map(m => {
+    const est = fare(m.rate, km) * appMult;
+    return '<div class="mode"><h3>' + esc(m.name) + ' · about ' + rs(est) + '</h3><div class="apps">' +
+      Object.entries(m.apps).map(([k, lbl]) => { const p = personal(k, m.id);
+        const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">You usually pay ' + (p.pct === 0 ? 'about the estimate' : Math.abs(p.pct) + '% ' + (p.pct < 0 ? 'less' : 'more')) + ' (' + p.n + ' ride' + (p.n > 1 ? 's' : '') + ')</div>' : '<div class="hint">No fares logged yet</div>';
+        return '<div class="app"><div><b>' + esc(lbl) + '</b>' + hint + '</div><a href="' + esc(bookLink(k, a, b)) + '" target="_blank" rel="noopener">Open ' + esc(APPS[k].name) + ' ↗</a></div>'; }).join('') +
+      (m.street ? '<div class="app"><div><b>' + esc(m.street.name) + '</b><div class="hint">Hail on the street, pay by meter: ' + rs(fare(m.street.rate, km) * meterMult) + '</div></div><span></span></div>' : '') +
+      '</div></div>';
+  }).join('');
+  $('results').hidden = false; $('modesSec').hidden = false;
+  $('logRoute').textContent = 'Logging for: ' + $('routeTitle').textContent + ' (' + km.toFixed(1) + ' km)';
+  store.set('chalokitna.last', {from: $('from').value, to: $('to').value, when: $('when').value});
+}
+
+$('tripForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('err').textContent = '';
+  const a = find($('from').value), b = find($('to').value), manual = parseFloat($('km').value);
+  if (!(manual > 0) && (!a || !b)){ $('err').textContent = 'Pick both places from the list, or type the distance in km.'; return; }
+  if (a && b && a === b && !(manual > 0)){ $('err').textContent = 'Pickup and drop are the same place.'; return; }
+  let km, src;
+  if (manual > 0){ km = Math.min(80, Math.max(0.5, manual)); src = 'your distance'; }
+  else { $('err').textContent = 'Working out the route…'; const r = await roadKm(a, b); km = r.km; src = r.src; $('err').textContent = ''; }
+  trip = {a, b, km, src, per: period($('when').value)};
+  render();
+  $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+function nearest(lat, lng){ let best = null, d = 1e9; PLACES.forEach(p => { const x = hav(['', lat, lng], p); if (x < d){ d = x; best = p; } }); return {p: best, d}; }
+function useGps(quiet){
+  const note = $('gpsNote');
+  if (!navigator.geolocation){ if (!quiet) note.textContent = 'Location isn\'t available on this device. Pick your area from the list.'; return; }
+  if (!quiet) note.textContent = 'Finding your location…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const {latitude: la, longitude: lo, accuracy} = pos.coords, n = nearest(la, lo);
+    if (n.d > 60){ note.textContent = 'You seem to be outside Mumbai. Pick a pickup area from the list.'; return; }
+    here = ['Current location (near ' + n.p[0] + ')', +la.toFixed(5), +lo.toFixed(5)];
+    $('from').value = here[0];
+    note.textContent = 'Using your current location' + (accuracy > 300 ? ' (approximate, about ' + Math.round(accuracy) + ' m)' : '') + '. You can still type another area.';
+  }, err => { if (!quiet) note.textContent = err.code === 1 ? 'Location permission was denied. Allow it in your phone settings, or pick your area from the list.' : 'Couldn\'t get your location right now. Pick your area from the list.'; },
+  {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
+}
+$('gps').addEventListener('click', () => useGps(false));
+$('swap').addEventListener('click', () => { const f = $('from').value; $('from').value = $('to').value; $('to').value = f; });
+
+function renderLog(){
+  const rows = store.get(logKey, []);
+  $('hist').innerHTML = rows.slice().reverse().slice(0, 15).map(r =>
+    '<li><div><b>' + esc(r.app === 'street' ? 'Street meter' : APPS[r.app].name) + ' ' + esc(r.mode) + '</b><div class="small">' + esc(r.route) + ' · ' + esc(new Date(r.t).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'})) + '</div></div>' +
+    '<span class="amt">' + rs(r.paid) + '</span><button class="x" data-t="' + esc(r.t) + '" aria-label="Delete">✕</button></li>').join('');
+  const groups = {};
+  rows.forEach(r => { if (r.km > 0){ const k = r.mode; (groups[k] = groups[k] || {}); (groups[k][r.app] = groups[k][r.app] || []).push(r.paid / r.km); } });
+  $('stats').innerHTML = Object.entries(groups).map(([mode, apps]) => {
+    const list = Object.entries(apps).map(([app, v]) => [app, v.reduce((s, x) => s + x, 0) / v.length]).sort((x, y) => x[1] - y[1]);
+    if (list.length < 2) return '';
+    const nm = k => k === 'street' ? 'Street meter' : APPS[k].name;
+    return '<div class="stat"><span>Cheapest ' + esc(mode) + ' for you: <b>' + esc(nm(list[0][0])) + '</b></span><b>₹' + list[0][1].toFixed(1) + '/km</b></div>';
+  }).join('');
+  if (trip) render();
+}
+$('hist').addEventListener('click', e => { const t = e.target.closest('.x'); if (!t) return;
+  store.set(logKey, store.get(logKey, []).filter(r => String(r.t) !== t.dataset.t)); renderLog(); });
+$('logForm').addEventListener('submit', e => {
+  e.preventDefault(); $('logErr').textContent = '';
+  const paid = parseFloat($('lPaid').value);
+  if (!trip){ $('logErr').textContent = 'Compare a trip first, so the fare can be matched to the distance.'; return; }
+  if (!(paid > 0)){ $('logErr').textContent = 'Enter the amount you paid.'; return; }
+  const mode = $('lMode').value, app = $('lApp').value, m = MODES.find(x => x.id === mode);
+  const rate = app === 'street' ? (m.street ? m.street.rate : m.rate) : m.rate;
+  const rows = store.get(logKey, []);
+  rows.push({t: Date.now(), app, mode, paid, km: +trip.km.toFixed(2), est: Math.round(fare(rate, trip.km)), route: $('routeTitle').textContent});
+  store.set(logKey, rows.slice(-200)); $('lPaid').value = ''; renderLog();
+});
+
+$('offers').innerHTML = OFFERS.map(o => '<div class="offer"><div><span class="tag">' + esc(o.app) + '</span>' + esc(o.text) + '</div>' +
+  (o.code ? '<button class="code" data-c="' + esc(o.code) + '">' + esc(o.code) + '</button>' : '<span></span>') + '</div>').join('');
+if (OFFERS.some(o => o.sample)) $('offerNote').textContent = 'These are examples only. Real, current offers will appear here once added.';
+$('offers').addEventListener('click', async e => { const c = e.target.closest('.code'); if (!c) return;
+  try{ await navigator.clipboard.writeText(c.dataset.c); c.textContent = 'Copied'; }catch(err){ c.textContent = c.dataset.c; }
+  setTimeout(() => { c.textContent = c.dataset.c; }, 1500); });
+
+const last = store.get('chalokitna.last', null);
+if (last){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = last.when || 'now'; }
+renderLog();
+// Fill pickup with current location automatically if the user already allowed it
+try{ navigator.permissions.query({name: 'geolocation'}).then(r => { if (r.state === 'granted') useGps(true); }).catch(() => {}); }catch(e){}
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)){
+  try{ navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}
+}
+}
+</script>
+</body>
+</html>
