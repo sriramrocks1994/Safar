@@ -168,6 +168,7 @@ header p{margin:0;font-size:14px;font-weight:500}
   <div id="offers"></div>
 </section>
 
+<div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
   <p>Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
   <p>Chalo Kitna is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>.</p>
@@ -376,6 +377,8 @@ function bookLink(app, a, b, mode){
   const isAndroid = /Android/i.test(navigator.userAgent);
   if (app === 'ola' && a && b){
     const cat = {auto: 'auto', cab: 'mini'}[mode];
+    const q = 'landing_page=bk&lat=' + a[1] + '&lng=' + a[2] + '&drop_lat=' + b[1] + '&drop_lng=' + b[2] + (cat ? '&category=' + cat : '') + '&utm_source=chalokitna';
+    if (isAndroid) return 'intent://app/launch?' + q + '#Intent;scheme=olacabs;package=com.olacabs.customer;end';
     return 'https://olawebcdn.com/assets/ola-universal-link.html?landing_page=bk&lat=' + a[1] + '&lng=' + a[2] +
       '&drop_lat=' + b[1] + '&drop_lng=' + b[2] + (cat ? '&category=' + cat : '') + '&utm_source=chalokitna';
   }
@@ -430,7 +433,7 @@ function render(){
     return '<div class="mode"><h3>' + esc(m.name) + ' · about ' + rs(est) + '</h3><div class="apps">' +
       Object.entries(m.apps).map(([k, lbl]) => { const p = personal(k, m.id);
         const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">You usually pay ' + (p.pct === 0 ? 'about the estimate' : Math.abs(p.pct) + '% ' + (p.pct < 0 ? 'less' : 'more')) + ' (' + p.n + ' ride' + (p.n > 1 ? 's' : '') + ')</div>' : '<div class="hint">No fares logged yet</div>';
-        return '<div class="app"><div><b>' + esc(lbl) + '</b>' + hint + (k === 'rapido' && b ? '<div class="hint">Rapido can\'t receive the trip, so the drop is copied for you to paste</div>' : '') + '</div><a href="' + esc(bookLink(k, a, b, m.id)) + '" target="_blank" rel="noopener"' + (k === 'rapido' && b ? ' data-copy="' + esc(b[0].replace(/^Current location \(near (.*)\)$/, '$1')) + '"' : '') + '>Open ' + esc(APPS[k].name) + ' ↗</a></div>'; }).join('') +
+        return '<div class="app"><div><b>' + esc(lbl) + '</b>' + hint + (k !== 'uber' && b ? '<div class="hint">' + (k === 'rapido' ? 'Rapido can\'t receive trips, so' : 'If Ola doesn\'t fill it in,') + ' your drop is copied: paste it in "Where to?"</div>' : '') + '</div><a href="' + esc(bookLink(k, a, b, m.id)) + '" target="_blank" rel="noopener"' + (k !== 'uber' && b ? ' data-copy="' + esc(b[0].replace(/^Current location \(near (.*)\)$/, '$1')) + '"' : '') + '>Open ' + esc(APPS[k].name) + ' ↗</a></div>'; }).join('') +
       (m.street ? '<div class="app"><div><b>' + esc(m.street.name) + '</b><div class="hint">Hail on the street, pay by meter: ' + rs(fare(m.street.rate, km) * meterMult) + '</div></div><span></span></div>' : '') +
       '</div></div>';
   }).join('');
@@ -466,8 +469,11 @@ function useGps(quiet){
   {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 }
 $('gps').addEventListener('click', () => useGps(false));
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 6000); }
 $('modes').addEventListener('click', e => { const l = e.target.closest('a[data-copy]'); if (!l) return;
-  try{ navigator.clipboard.writeText(l.dataset.copy).catch(() => {}); }catch(err){} });
+  const d = l.dataset.copy;
+  try{ navigator.clipboard.writeText(d).then(() => toast('Drop copied: ' + d + '. Paste it in "Where to?"'), () => toast('Type your drop in the app: ' + d)); }
+  catch(err){ toast('Type your drop in the app: ' + d); } });
 $('swap').addEventListener('click', () => { const f = $('from').value; $('from').value = $('to').value; $('to').value = f; });
 
 function renderLog(){
