@@ -108,6 +108,7 @@ header p{margin:0;font-size:14px;font-weight:500}
 <section id="results" hidden>
   <div class="sum"><h2 id="routeTitle">Your trip</h2><span class="small" id="routeMeta"></span></div>
   <div class="best" id="best"></div>
+  <p class="best" id="autoNote" hidden style="background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500"></p>
   <div class="bars" id="bars"></div>
   <div class="legend"><span><i style="background:var(--ink)"></i>Normal fare</span><span><i style="background:repeating-linear-gradient(45deg,#ffc72c 0 6px,transparent 6px 10px)"></i>Up to peak (1.5×)</span></div>
 </section>
@@ -350,8 +351,34 @@ async function roadKm(a, b){ // live road distance where the network allows, els
   return {km: Math.max(0.8, hav(a, b) * ROAD_FACTOR), src: 'estimated distance'};
 }
 
-function bookLink(app, a, b){
+// Which area a point is in, for auto-rickshaw rules (Mumbai autos: Bandra/Sion to Mulund/Mankhurd/Bhayandar only)
+const SION = ['Sion', 19.0434, 72.8640];
+function zone(p){
+  if (!p) return null;
+  const [, la, lo] = p;
+  if (la > 19.33) return 'Vasai-Virar';
+  if (la > 19.26 && lo < 72.9) return 'mumbai';           // Mira-Bhayandar: Mumbai autos allowed up to Bhayandar
+  if (la > 19.15 && lo > 73.05) return 'Kalyan-Dombivli';
+  if (la > 19.18 && lo > 72.95) return 'Thane';
+  if (la < 19.17 && lo > 72.98) return 'Navi Mumbai';
+  if (la < 19.046 && lo < 72.875 && hav(p, SION) > 0.7) return 'island';
+  return 'mumbai';
+}
+function autoRule(a, b){
+  const za = zone(a), zb = zone(b);
+  if (!za || !zb) return {ok: true};
+  if (za === 'island' || zb === 'island') return {ok: false, why: 'Autos aren\'t allowed south of Bandra and Sion, so this trip needs a taxi, cab or bike.'};
+  if (za !== zb) return {ok: false, why: 'Autos can\'t cross city limits (' + (za === 'mumbai' ? 'Mumbai' : za) + ' to ' + (zb === 'mumbai' ? 'Mumbai' : zb) + '). You\'d have to change autos at the border, so take a cab or bike.'};
+  return {ok: true, other: za !== 'mumbai' ? za : null};
+}
+
+function bookLink(app, a, b, mode){
   const isAndroid = /Android/i.test(navigator.userAgent);
+  if (app === 'ola' && a && b){
+    const cat = {auto: 'auto', cab: 'mini'}[mode];
+    return 'https://olawebcdn.com/assets/ola-universal-link.html?landing_page=bk&lat=' + a[1] + '&lng=' + a[2] +
+      '&drop_lat=' + b[1] + '&drop_lng=' + b[2] + (cat ? '&category=' + cat : '') + '&utm_source=chalokitna';
+  }
   if (app === 'uber' && a && b){
     const q = 'action=setPickup&pickup[latitude]=' + a[1] + '&pickup[longitude]=' + a[2] + '&pickup[nickname]=' + encodeURIComponent(a[0]) +
       '&dropoff[latitude]=' + b[1] + '&dropoff[longitude]=' + b[2] + '&dropoff[nickname]=' + encodeURIComponent(b[0]);
@@ -376,8 +403,10 @@ function render(){
   const {a, b, km, src, per} = trip;
   const meterMult = per === 'night' ? NIGHT_METER : 1;
   const appMult = per === 'peak' ? 1.2 : 1; // typical busy-time markup for the headline figure
+  const rule = autoRule(a, b);
+  const modes = MODES.filter(m => m.id !== 'auto' || rule.ok);
   const opts = [];
-  MODES.forEach(m => {
+  modes.forEach(m => {
     const base = fare(m.rate, km);
     opts.push({mode: m.id, label: m.name + ' (app)', normal: base * appMult, peak: base * PEAK});
     if (m.street){ const s = fare(m.street.rate, km) * meterMult; opts.push({mode: m.id, label: m.street.name, normal: s, peak: s}); }
@@ -394,12 +423,14 @@ function render(){
     '<div class="bar' + (o === win ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
     '<div class="track"><i class="pk" style="width:' + (o.peak / max * 100).toFixed(1) + '%"></i><i class="nm" style="width:' + (o.normal / max * 100).toFixed(1) + '%"></i></div>' +
     (o.peak > o.normal + 1 ? '<div class="peak">Up to ' + rs(o.peak) + ' at the busiest times</div>' : '<div class="peak">Fixed meter fare' + (per === 'night' ? ', midnight rate' : '') + '</div>') + '</div>').join('');
-  $('modes').innerHTML = MODES.map(m => {
+  $('autoNote').hidden = rule.ok && !rule.other;
+  $('autoNote').textContent = !rule.ok ? '🛺 No autos on this trip. ' + rule.why : rule.other ? '🛺 Autos here are ' + rule.other + ' autos; their fares can differ slightly from Mumbai rates.' : '';
+  $('modes').innerHTML = modes.map(m => {
     const est = fare(m.rate, km) * appMult;
     return '<div class="mode"><h3>' + esc(m.name) + ' · about ' + rs(est) + '</h3><div class="apps">' +
       Object.entries(m.apps).map(([k, lbl]) => { const p = personal(k, m.id);
         const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">You usually pay ' + (p.pct === 0 ? 'about the estimate' : Math.abs(p.pct) + '% ' + (p.pct < 0 ? 'less' : 'more')) + ' (' + p.n + ' ride' + (p.n > 1 ? 's' : '') + ')</div>' : '<div class="hint">No fares logged yet</div>';
-        return '<div class="app"><div><b>' + esc(lbl) + '</b>' + hint + '</div><a href="' + esc(bookLink(k, a, b)) + '" target="_blank" rel="noopener">Open ' + esc(APPS[k].name) + ' ↗</a></div>'; }).join('') +
+        return '<div class="app"><div><b>' + esc(lbl) + '</b>' + hint + (k === 'rapido' && b ? '<div class="hint">Rapido can\'t receive the trip, so the drop is copied for you to paste</div>' : '') + '</div><a href="' + esc(bookLink(k, a, b, m.id)) + '" target="_blank" rel="noopener"' + (k === 'rapido' && b ? ' data-copy="' + esc(b[0].replace(/^Current location \(near (.*)\)$/, '$1')) + '"' : '') + '>Open ' + esc(APPS[k].name) + ' ↗</a></div>'; }).join('') +
       (m.street ? '<div class="app"><div><b>' + esc(m.street.name) + '</b><div class="hint">Hail on the street, pay by meter: ' + rs(fare(m.street.rate, km) * meterMult) + '</div></div><span></span></div>' : '') +
       '</div></div>';
   }).join('');
@@ -435,6 +466,8 @@ function useGps(quiet){
   {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 }
 $('gps').addEventListener('click', () => useGps(false));
+$('modes').addEventListener('click', e => { const l = e.target.closest('a[data-copy]'); if (!l) return;
+  try{ navigator.clipboard.writeText(l.dataset.copy).catch(() => {}); }catch(err){} });
 $('swap').addEventListener('click', () => { const f = $('from').value; $('from').value = $('to').value; $('to').value = f; });
 
 function renderLog(){
