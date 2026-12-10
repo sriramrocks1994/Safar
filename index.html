@@ -761,7 +761,8 @@ function drawMap(a, b, line){
           attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © OpenStreetMap contributors'});
         gl.addTo(map); gl.bringToBack();
         const m = gl.getMaplibreMap();
-        m.once('load', () => { raster.remove(); $('map').classList.add('vec'); });
+        const done = () => { if (map.hasLayer(raster)) raster.remove(); $('map').classList.add('vec'); };
+        if (m.loaded()) done(); else { m.once('load', done); m.once('idle', done); }
         m.once('error', () => {});
       }).catch(() => {});
       map.setView([a[1], a[2]], 15);
