@@ -144,16 +144,38 @@ header p{margin:0;font-size:14px;font-weight:500}
 
 <style>
 #results[hidden]{display:none}
-.mapbox{position:relative;height:260px;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px;background:light-dark(#eef0ea,#1e2226)}
+.mapbox{position:relative;height:clamp(300px,48vh,460px);margin:0 -16px;overflow:hidden;background:light-dark(#e9eef0,#1b1f24)}
 .mapbox[hidden]{display:none}
+@media(min-width:592px){.mapbox{margin:0;border-radius:20px 20px 0 0}}
 #map{position:absolute;inset:0;background:transparent}
+.sheet{position:relative;z-index:500;margin:-24px -16px 0;padding:24px 16px 6px;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.14)}
+.sheet::before{content:"";position:absolute;top:9px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
+@media(min-width:592px){.sheet{margin-inline:0}}
+.mapbox[hidden]+.sheet{margin-top:0;box-shadow:none}
+.mapbox[hidden]+.sheet::before{display:none}
 .leaflet-container{font:inherit}
-.rt-base{stroke:var(--ink)}
-.rt-flow{stroke:#ffc72c;stroke-dasharray:10 22;animation:rtFlow 1.1s linear infinite}
-@keyframes rtFlow{to{stroke-dashoffset:-32}}
-.pin{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid #141414;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.pin.d{border-radius:3px;background:#141414;border-color:#141414;outline:3px solid #fff}
-.carpin{width:30px;height:30px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.leaflet-control-attribution{font-size:10px;opacity:.75;margin-bottom:26px!important}
+.rt-case{stroke:#fff}
+.rt-base{stroke:#141414}
+:root[data-theme=dark] .rt-case{stroke:#000}:root[data-theme=dark] .rt-base{stroke:#ffc72c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rt-case{stroke:#000}:root:not([data-theme=light]) .rt-base{stroke:#ffc72c}}
+.rt-flow{stroke:#ffc72c;stroke-dasharray:2 16;stroke-linecap:round;animation:rtFlow .9s linear infinite}
+:root[data-theme=dark] .rt-flow{stroke:#141414}
+@keyframes rtFlow{to{stroke-dashoffset:-18}}
+.pin{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid #141414;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.pin.d{border-radius:4px;background:#141414;outline:3px solid #fff}
+.pin.a{animation:pinPop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pinPop{from{transform:scale(0)}to{transform:scale(1)}}
+.pulse{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(17,128,74,.35);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(4.5);opacity:0}}
+.mlabel{position:absolute;left:0;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:190px;background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:600 13px/1.1 Barlow,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.2);white-space:nowrap;animation:lblIn .45s .25s ease-out both}
+.mlabel span{overflow:hidden;text-overflow:ellipsis}
+.mlabel i{flex:none;width:9px;height:9px;border-radius:50%;background:#11804a}
+.mlabel.d i{background:#c0392b;border-radius:2px}
+.mlabel.d{bottom:14px}
+@keyframes lblIn{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translateX(-50%)}}
+.idle{width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transition:transform 1.6s ease-in-out}
+.carpin{width:30px;height:30px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));will-change:transform}
 .sum{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
 .best{background:var(--gbg);color:var(--g);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600}
 .best b{font-family:"Barlow Condensed";font-size:24px}
@@ -171,11 +193,13 @@ header p{margin:0;font-size:14px;font-weight:500}
 </style>
 <section id="results" hidden>
   <div class="mapbox" id="mapbox" hidden><div id="map"></div></div>
+  <div class="sheet">
   <div class="sum"><h2 id="routeTitle">Your trip</h2><span class="small" id="routeMeta"></span></div>
   <div class="best" id="best"></div>
   <p class="best" id="autoNote" hidden style="background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500"></p>
   <div class="bars" id="bars"></div>
-  <div class="legend"><span><i style="background:var(--ink)"></i>Normal fare</span><span><i style="background:repeating-linear-gradient(45deg,#ffc72c 0 6px,transparent 6px 10px)"></i>Up to peak (1.5×)</span></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Normal fare</span><span><i style="background:repeating-linear-gradient(45deg,#ffc72c 0 6px,transparent 6px 10px)"></i>Busiest times</span></div>
+  </div>
 </section>
 
 <style>
@@ -243,7 +267,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
   <p>Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
-  <p>Safar is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>; app prices tuned with real fares from December 2026.</p>
+  <p>Safar is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>; app prices tuned with real Uber, Ola and Rapido fares from December 2026.</p>
 </footer>
 </main>
 
@@ -276,45 +300,56 @@ const GROUPS = [
   {id:'auto',  name:'Auto',               cls:'auto'},
   {id:'cab',   name:'Cab (mini / economy)', cls:'cab'},
   {id:'sedan', name:'Sedan & premium',    cls:'cab'},
-  {id:'xl',    name:'SUV & XL',           cls:'cab'}
+  {id:'xl',    name:'SUV, XL & more',     cls:'cab'}
 ];
-// f = price compared with the government rate. Tuned from real app prices for a ~26 km trip
-// (Thakur Village to Dadar, 12:30 am, Dec 2026). nodata = no real price seen yet.
+// Price curves fitted to real app prices (Dec 2026), price = c x km^p for trips of 12 km or more,
+// following the government fare shape below 12 km. Data: Thu morning peak (~9:20 am) from Kandivali East
+// to T1/T2 airport, Pali Hill and Gateway of India; night = Wed 12:30 am to Dadar.
+// n = night price compared with morning peak (from real data where seen).
 const RIDES = [
-  {id:'rp-bike',  app:'rapido', g:'bike',  name:'Bike', f:0.79},
-  {id:'rp-bikew', app:'rapido', g:'bike',  name:'Bike Rated by Women', f:0.79},
-  {id:'rp-scoot', app:'rapido', g:'bike',  name:'Scooty', f:0.88},
-  {id:'ol-bike',  app:'ola',    g:'bike',  name:'Bike', f:1.08},
-  {id:'ub-moto',  app:'uber',   g:'bike',  name:'Moto', f:0.95, nodata:true},
-  {id:'rp-auto',  app:'rapido', g:'auto',  name:'Auto', f:1, nodata:true},
-  {id:'ub-auto',  app:'uber',   g:'auto',  name:'Auto', f:1, nodata:true},
-  {id:'ol-auto',  app:'ola',    g:'auto',  name:'Auto', f:1, nodata:true},
-  {id:'st-auto',  app:'street', g:'auto',  name:'Street auto (meter)', f:1, meter:true},
-  {id:'ub-go',    app:'uber',   g:'cab',   name:'Uber Go', f:0.77},
-  {id:'ol-mini',  app:'ola',    g:'cab',   name:'Mini', f:0.79},
-  {id:'rp-eco',   app:'rapido', g:'cab',   name:'Cab Economy', f:0.87},
-  {id:'ol-prio',  app:'ola',    g:'cab',   name:'Priority', f:0.87},
-  {id:'ub-gop',   app:'uber',   g:'cab',   name:'Go Priority', f:0.90},
-  {id:'ub-taxi',  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', f:0.92},
-  {id:'rp-prio',  app:'rapido', g:'cab',   name:'Cab Priority', f:1.07},
-  {id:'st-taxi',  app:'street', g:'cab',   name:'Kaali-peeli taxi (meter)', f:1, meter:true},
-  {id:'ol-sedan', app:'ola',    g:'sedan', name:'Prime Sedan', f:0.89},
-  {id:'ub-prem',  app:'uber',   g:'sedan', name:'Premier AC', f:0.91},
-  {id:'ol-plus',  app:'ola',    g:'sedan', name:'Prime Plus', f:0.98},
-  {id:'rp-premi', app:'rapido', g:'sedan', name:'Cab Premium', f:1.07},
-  {id:'rp-sedan', app:'rapido', g:'sedan', name:'Cab Sedan', f:1.07},
-  {id:'ub-elec',  app:'uber',   g:'sedan', name:'Electric', f:1.11},
-  {id:'ol-suv',   app:'ola',    g:'xl',    name:'Prime SUV', f:1.20},
-  {id:'ub-xl',    app:'uber',   g:'xl',    name:'UberXL', f:1.23},
-  {id:'rp-xl',    app:'rapido', g:'xl',    name:'Cab XL', f:1.52},
-  {id:'ub-black', app:'uber',   g:'xl',    name:'Black', f:1.55}
+  {id:'rp-bike',  app:'rapido', g:'bike',  name:'Bike', c:51.83, p:0.551, n:0.68},
+  {id:'rp-bikew', app:'rapido', g:'bike',  name:'Bike Rated by Women', c:51.83, p:0.551, n:0.68},
+  {id:'rp-scoot', app:'rapido', g:'bike',  name:'Scooty', c:57.04, p:0.554, n:0.68},
+  {id:'ub-saver', app:'uber',   g:'bike',  name:'Bike Saver', c:29.31, p:0.755},
+  {id:'ub-moto',  app:'uber',   g:'bike',  name:'Bike', c:31.96, p:0.757},
+  {id:'ub-scoot', app:'uber',   g:'bike',  name:'Scooty', c:33.6, p:0.757},
+  {id:'ol-bike',  app:'ola',    g:'bike',  name:'Bike', c:35.04, p:0.661, n:0.96, noIsland:true},
+  {id:'rp-auto',  app:'rapido', g:'auto',  name:'Auto', c:30.63, p:0.813},
+  {id:'ol-auto',  app:'ola',    g:'auto',  name:'Auto', c:21.03, p:0.96},
+  {id:'ub-auto',  app:'uber',   g:'auto',  name:'Auto', c:23.13, p:0.96, rough:true},
+  {id:'rp-autop', app:'rapido', g:'auto',  name:'Auto Priority', c:26.27, p:0.952},
+  {id:'st-auto',  app:'street', g:'auto',  name:'Street auto (meter)', meter:true},
+  {id:'ol-mini',  app:'ola',    g:'cab',   name:'Mini', c:18.27, p:1.043, n:0.82},
+  {id:'ub-go',    app:'uber',   g:'cab',   name:'Uber Go', c:13.19, p:1.195, n:0.68},
+  {id:'rp-eco',   app:'rapido', g:'cab',   name:'Cab Economy', c:51.96, p:0.769, n:0.77},
+  {id:'ub-taxi',  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:17.19, p:1.095, n:0.86},
+  {id:'ol-prio',  app:'ola',    g:'cab',   name:'Priority', c:25.61, p:1.004, n:0.73},
+  {id:'ub-gop',   app:'uber',   g:'cab',   name:'Go Priority', c:18.58, p:1.105, n:0.75},
+  {id:'rp-prio',  app:'rapido', g:'cab',   name:'Cab Priority', c:74.74, p:0.687, n:0.87},
+  {id:'st-taxi',  app:'street', g:'cab',   name:'Kaali-peeli taxi (meter)', meter:true},
+  {id:'ub-gosed', app:'uber',   g:'sedan', name:'Go Sedan', c:24.71, p:1.001},
+  {id:'ol-sedan', app:'ola',    g:'sedan', name:'Prime Sedan', c:25.47, p:1.011, n:0.74},
+  {id:'ub-prem',  app:'uber',   g:'sedan', name:'Premier AC', c:21.19, p:1.087, n:0.71},
+  {id:'rp-sedan', app:'rapido', g:'sedan', name:'Cab Sedan', c:47.59, p:0.832, n:0.85},
+  {id:'ol-plus',  app:'ola',    g:'sedan', name:'Prime Plus', c:29.39, p:0.993, n:0.75},
+  {id:'rp-premi', app:'rapido', g:'sedan', name:'Cab Premium', c:80.21, p:0.692, n:0.80},
+  {id:'ub-elec',  app:'uber',   g:'sedan', name:'Electric', c:24.86, p:1.084, n:0.75},
+  {id:'ub-xl',    app:'uber',   g:'xl',    name:'UberXL', c:41.86, p:0.908, n:0.87},
+  {id:'ol-suv',   app:'ola',    g:'xl',    name:'Prime SUV', c:37.53, p:0.977, n:0.76},
+  {id:'ub-pxl',   app:'uber',   g:'xl',    name:'Premier XL', c:100.92, p:0.645},
+  {id:'rp-xl',    app:'rapido', g:'xl',    name:'Cab XL', c:88.55, p:0.731, n:0.90},
+  {id:'ub-black', app:'uber',   g:'xl',    name:'Black', c:63.82, p:0.887, n:0.77},
+  {id:'ub-pet',   app:'uber',   g:'xl',    name:'Uber Pet', c:156.86, p:0.573}
 ];
-// Hourly packages (fixed prices seen Dec 2026)
+const NIGHT_APP = {rapido:0.78, ola:0.79, uber:0.76}; // used when a ride has no night price yet
+const DAY_FACTOR = 0.88;   // off-peak daytime vs morning peak: assumed until afternoon prices are seen
+// Hourly packages (prices seen Dec 2026; they vary with time of day)
 const RENTALS = [
-  {app:'uber', name:'Go Rentals', pkg:'3 hr / 30 km', price:1042},
-  {app:'uber', name:'Premier Rentals', pkg:'3 hr / 30 km', price:1265},
-  {app:'uber', name:'XL Rentals', pkg:'3 hr / 30 km', price:1600},
-  {app:'ola',  name:'Hourly Rental', pkg:'see app', price:null}
+  {app:'uber', name:'Go Rentals', pkgs:[['2 hr / 20 km','₹706–770'],['3 hr / 30 km','₹1,042'],['4 hr / 40 km','₹1,583']]},
+  {app:'uber', name:'Premier Rentals', pkgs:[['2 hr / 20 km','₹857–933'],['3 hr / 30 km','₹1,265'],['4 hr / 40 km','₹1,718']]},
+  {app:'uber', name:'XL Rentals', pkgs:[['2 hr / 20 km','₹1,087–1,183'],['3 hr / 30 km','₹1,600'],['4 hr / 40 km','₹2,156']]},
+  {app:'uber', name:'Black Rentals', pkgs:[['2 hr / 25 km','₹1,384–1,491'],['4 hr / 50 km','₹2,862']]},
+  {app:'ola',  name:'Hourly Rental', pkgs:[['Packages','see app']]}
 ];
 const rideName = r => (r.app === 'street' || r.name.startsWith(APPS[r.app].name) ? '' : APPS[r.app].name + ' ') + r.name;
 // Popular Mumbai places [name, lat, lng] (approximate centre points)
@@ -520,58 +555,101 @@ function personal(id){
 }
 function estimate(r, km, per){
   const cls = GROUPS.find(g => g.id === r.g).cls;
-  const base = fare(cls, km);
-  if (r.meter){ const v = base * (per === 'night' ? NIGHT_METER : 1); return {normal: v, peak: v}; }
-  return {normal: base * r.f * (per === 'peak' ? 1.2 : 1), peak: base * r.f * PEAK};
+  if (r.meter){ const v = fare(cls, km) * (per === 'night' ? NIGHT_METER : 1); return {normal: v, peak: v}; }
+  // morning-peak curve; short trips follow the government fare shape
+  const peakPrice = km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * fare(cls, km) / fare(cls, 12);
+  const mult = per === 'peak' ? 1 : per === 'night' ? (r.n || NIGHT_APP[r.app]) : DAY_FACTOR;
+  const v = peakPrice * mult;
+  return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
 }
 
-// ----- Map with animated route -----
-let map = null, mapLayer = null, carTimer = 0;
+// ----- Map: smooth camera, drawn route, labels and moving taxi (like ride apps) -----
+let map = null, mapLayer = null, carTimer = 0, idleTimer = 0;
 const CAR = '<svg width="30" height="30" viewBox="0 0 30 30"><rect x="8" y="3" width="14" height="24" rx="5" fill="#141414"/><rect x="10" y="8" width="10" height="6" rx="1.5" fill="#ffc72c"/><rect x="10" y="17" width="10" height="5" rx="1.5" fill="#ffc72c"/><rect x="12" y="1.5" width="6" height="3" rx="1" fill="#ffc72c"/></svg>';
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function curve(a, b){ // gentle arc when no road route is available
   const pts = [], mx = (a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.15, my = (a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.15;
-  for (let i = 0; i <= 40; i++){ const t = i / 40, u = 1 - t; pts.push([u*u*a[0] + 2*u*t*mx + t*t*b[0], u*u*a[1] + 2*u*t*my + t*t*b[1]]); }
+  for (let i = 0; i <= 60; i++){ const t = i / 60, u = 1 - t; pts.push([u*u*a[0] + 2*u*t*mx + t*t*b[0], u*u*a[1] + 2*u*t*my + t*t*b[1]]); }
   return pts;
 }
-function bearing(p, q){ return Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; }
+const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2) ** 3 / 2;
+function measure(pts){ // cumulative distance along the route (flat-earth is fine at city scale)
+  const k = Math.cos(pts[0][0] * Math.PI / 180), cum = [0];
+  for (let i = 1; i < pts.length; i++){ const dy = pts[i][0] - pts[i-1][0], dx = (pts[i][1] - pts[i-1][1]) * k; cum.push(cum[i-1] + Math.hypot(dx, dy)); }
+  return cum;
+}
+function at(pts, cum, d){ // point and heading at distance d along the route
+  let lo = 0, hi = cum.length - 1;
+  while (hi - lo > 1){ const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
+  const seg = cum[hi] - cum[lo] || 1e-9, r = Math.min(1, Math.max(0, (d - cum[lo]) / seg)), p = pts[lo], q = pts[hi];
+  const k = Math.cos(p[0] * Math.PI / 180);
+  return {pos: [p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r], idx: hi, hdg: Math.atan2((q[1] - p[1]) * k, q[0] - p[0]) * 180 / Math.PI};
+}
+const short = s => s.replace(/^Current location \(near (.*)\)$/, 'Near $1').replace(/,.*$/, '');
+function label(latlng, text, cls){
+  return L.marker(latlng, {interactive: false, keyboard: false, zIndexOffset: 1000,
+    icon: L.divIcon({className: '', iconSize: [0, 0], html: '<div class="mlabel ' + cls + '"><i></i><span>' + esc(text) + '</span></div>'})});
+}
 function drawMap(a, b, line){
   const box = $('mapbox');
   if (!a || !b || typeof L === 'undefined'){ box.hidden = true; return; }
   box.hidden = false;
   try{
+    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
     if (!map){
-      map = L.map('map', {zoomControl: false, attributionControl: true, scrollWheelZoom: false});
+      map = L.map('map', {zoomControl: false, scrollWheelZoom: false, zoomSnap: 0.1, zoomDelta: 0.5, inertia: true,
+        inertiaDeceleration: 2200, fadeAnimation: true, zoomAnimation: true, markerZoomAnimation: true, tap: false});
       map.attributionControl.setPrefix('');
-      const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (dark ? 'dark_all' : 'light_all') + '/{z}/{x}/{y}{r}.png',
-        {maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO'}).addTo(map);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (dark ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png',
+        {maxZoom: 19, subdomains: 'abcd', keepBuffer: 6, updateWhenZooming: false, attribution: '© OpenStreetMap © CARTO'}).addTo(map);
+      map.setView([a[1], a[2]], 15);
     }
+    cancelAnimationFrame(carTimer); clearInterval(idleTimer);
     if (mapLayer) mapLayer.remove();
-    cancelAnimationFrame(carTimer);
     mapLayer = L.layerGroup().addTo(map);
     const pts = line && line.length > 1 ? line : curve([a[1], a[2]], [b[1], b[2]]);
-    map.invalidateSize();
-    map.fitBounds(L.latLngBounds(pts), {padding: [36, 36]});
-    L.marker([a[1], a[2]], {icon: L.divIcon({className: '', html: '<div class="pin"></div>', iconSize: [18, 18]})}).addTo(mapLayer);
-    L.marker([b[1], b[2]], {icon: L.divIcon({className: '', html: '<div class="pin d"></div>', iconSize: [16, 16]})}).addTo(mapLayer);
-    const base = L.polyline([pts[0]], {weight: 6, className: 'rt-base', opacity: .9, lineCap: 'round'}).addTo(mapLayer);
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const car = L.marker(pts[0], {icon: L.divIcon({className: '', html: '<div class="carpin">' + CAR + '</div>', iconSize: [30, 30]}), interactive: false});
-    // 1) draw the route from pickup to drop, 2) a taxi keeps driving along it
-    const drawMs = still ? 0 : 1200, t0 = performance.now();
+    const cum = measure(pts), total = cum[cum.length - 1];
+    requestAnimationFrame(() => map.invalidateSize({animate: false}));
+    // 1) camera glides from pickup to show the whole trip (leave room for the sheet at the bottom)
+    const fit = {paddingTopLeft: [95, 80], paddingBottomRight: [95, 64]};
+    if (still()) map.fitBounds(L.latLngBounds(pts), fit);
+    else { map.setView([a[1], a[2]], 15, {animate: false}); setTimeout(() => map.flyToBounds(L.latLngBounds(pts), Object.assign({duration: 1.1, easeLinearity: 0.2}, fit)), 120); }
+    // pickup pulse + pins + labels, and a few taxis idling near the pickup
+    L.marker([a[1], a[2]], {interactive: false, icon: L.divIcon({className: '', iconSize: [18, 18], html: '<div class="pulse"></div><div class="pin a"></div>'})}).addTo(mapLayer);
+    L.marker([b[1], b[2]], {interactive: false, icon: L.divIcon({className: '', iconSize: [16, 16], html: '<div class="pin d a"></div>'})}).addTo(mapLayer);
+    label([a[1], a[2]], short(a[0]), 'p').addTo(mapLayer);
+    label([b[1], b[2]], short(b[0]), 'd').addTo(mapLayer);
+    const idle = [];
+    for (let i = 0; i < 4; i++){
+      const ang = i * 1.7 + 0.6, r = 0.0035 + (i % 2) * 0.0025;
+      const m = L.marker([a[1] + Math.sin(ang) * r, a[2] + Math.cos(ang) * r * 1.05], {interactive: false,
+        icon: L.divIcon({className: '', iconSize: [24, 24], html: '<div class="idle" style="transform:rotate(' + (i * 83 % 360) + 'deg)">' + CAR.replace('width="30" height="30"', 'width="24" height="24"') + '</div>'})}).addTo(mapLayer);
+      idle.push(m);
+    }
+    if (!still()) idleTimer = setInterval(() => idle.forEach(m => { const el = m.getElement(); if (el) el.firstChild.style.transform = 'rotate(' + Math.round(Math.random() * 360) + 'deg)'; }), 2200);
+    // 2) route draws itself from pickup to drop at an even pace, with a white casing like map apps
+    const casing = L.polyline([pts[0]], {weight: 10, className: 'rt-case', opacity: 1, lineCap: 'round', lineJoin: 'round', smoothFactor: 1.5}).addTo(mapLayer);
+    const core = L.polyline([pts[0]], {weight: 5, className: 'rt-base', opacity: 1, lineCap: 'round', lineJoin: 'round', smoothFactor: 1.5}).addTo(mapLayer);
+    const car = L.marker(pts[0], {interactive: false, zIndexOffset: 900, icon: L.divIcon({className: '', html: '<div class="carpin">' + CAR + '</div>', iconSize: [30, 30]})});
+    const drawMs = still() ? 0 : 1300, t0 = performance.now() + (still() ? 0 : 900);
     const step = now => {
-      const k = Math.min(1, (now - t0) / (drawMs || 1)), n = Math.max(2, Math.ceil(k * pts.length));
-      base.setLatLngs(pts.slice(0, n));
+      const k = drawMs ? Math.max(0, Math.min(1, (now - t0) / drawMs)) : 1;
+      const h = at(pts, cum, ease(k) * total);
+      const part = pts.slice(0, h.idx); part.push(h.pos);
+      casing.setLatLngs(part); core.setLatLngs(part);
       if (k < 1){ carTimer = requestAnimationFrame(step); return; }
-      L.polyline(pts, {weight: 3, className: 'rt-flow', lineCap: 'round'}).addTo(mapLayer);
-      if (still) return;
+      L.polyline(pts, {weight: 3, className: 'rt-flow', smoothFactor: 1.5}).addTo(mapLayer);
+      if (still()) return;
+      // 3) a taxi drives the route at a steady speed and turns smoothly with the road
       car.addTo(mapLayer);
-      const t1 = performance.now(), lap = Math.min(9000, 2500 + pts.length * 8);
+      const lap = Math.min(11000, Math.max(5000, total * 140000)), t1 = performance.now();
+      let hdg = null;
       const drive = now2 => {
-        const f = ((now2 - t1) % lap) / lap, i = Math.min(pts.length - 2, Math.floor(f * (pts.length - 1)));
-        const p = pts[i], q = pts[i + 1], r = f * (pts.length - 1) - i;
-        car.setLatLng([p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r]);
-        const el = car.getElement(); if (el) el.firstChild.style.transform = 'rotate(' + bearing(p, q) + 'deg)';
+        const f = ((now2 - t1) % lap) / lap, p = at(pts, cum, f * total);
+        car.setLatLng(p.pos);
+        if (hdg === null || f < 0.01) hdg = p.hdg;
+        else { let d = ((p.hdg - hdg + 540) % 360) - 180; hdg += d * 0.18; }
+        const el = car.getElement(); if (el) el.firstChild.style.transform = 'rotate(' + hdg.toFixed(1) + 'deg)';
         carTimer = requestAnimationFrame(drive);
       };
       carTimer = requestAnimationFrame(drive);
@@ -584,7 +662,8 @@ function render(){
   const {a, b, km, src, per} = trip;
   const rule = autoRule(a, b);
   const groups = GROUPS.filter(g => g.id !== 'auto' || rule.ok);
-  const all = RIDES.filter(r => groups.some(g => g.id === r.g)).map(r => Object.assign({}, r, estimate(r, km, per)));
+  const island = zone(a) === 'island' || zone(b) === 'island';
+  const all = RIDES.filter(r => groups.some(g => g.id === r.g) && !(r.noIsland && island)).map(r => Object.assign({}, r, estimate(r, km, per)));
   const win = all.reduce((x, o) => o.normal < x.normal ? o : x, all[0]);
   // bars: cheapest app ride per group, plus the street meters
   const bars = [];
@@ -599,7 +678,7 @@ function render(){
   $('routeTitle').textContent = (a ? a[0] : 'Pickup') + ' → ' + (b ? b[0] : 'Drop');
   $('routeMeta').textContent = km.toFixed(1) + ' km · ' + src + ' · cab ~' + mins(sp) + ' min, bike ~' + mins(sp * 1.35) + ' min';
   $('best').innerHTML = 'Cheapest: ' + esc(rideName(win)) + ' <b>' + rs(win.normal) + '</b>' +
-    (per === 'peak' ? '<div class="small" style="color:inherit;font-weight:500">Busy time: app prices shown are about 1.2× normal.</div>' : '');
+    (per === 'peak' ? '<div class="small" style="color:inherit;font-weight:500">Busy time: prices are based on real morning-peak fares, which can include surge.</div>' : '');
   $('bars').innerHTML = bars.map(o =>
     '<div class="bar' + (o.id === win.id ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
     '<div class="track"><i class="pk" style="width:' + (o.peak / max * 100).toFixed(1) + '%"></i><i class="nm" style="width:' + (o.normal / max * 100).toFixed(1) + '%"></i></div>' +
@@ -609,7 +688,7 @@ function render(){
   const drop = b ? b[0].replace(/^Current location \(near (.*)\)$/, '$1') : '';
   const row = r => { const p = personal(r.id);
     const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">You usually pay ' + (p.pct === 0 ? 'about the estimate' : Math.abs(p.pct) + '% ' + (p.pct < 0 ? 'less' : 'more')) + ' (' + p.n + ' ride' + (p.n > 1 ? 's' : '') + ')</div>'
-      : r.meter ? '<div class="hint">Hail on the street, pay by meter</div>' : r.nodata ? '<div class="hint">Rough estimate, no real price seen yet</div>' : '';
+      : r.meter ? '<div class="hint">Hail on the street, pay by meter</div>' : r.rough ? '<div class="hint">Rough estimate, prices seen were mixed</div>' : '';
     const btn = r.meter ? '<span></span>' : '<a href="' + esc(bookLink(r.app, a, b, r.g)) + '" target="_blank" rel="noopener"' + (r.app === 'rapido' && b ? ' data-copy="' + esc(drop) + '"' : '') + '>' + esc(APPS[r.app].name) + ' ↗</a>';
     return '<div class="app r3"><div><span class="at ' + r.app + '">' + esc(r.app === 'street' ? 'METER' : APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' + (r.id === win.id ? '<span class="cheap">Cheapest</span>' : '') + hint + '</div>' +
       '<span class="pr">' + rs(r.normal) + '</span>' + btn + '</div>'; };
@@ -618,8 +697,9 @@ function render(){
     return '<div class="mode"><h3>' + esc(g.name) + '</h3><div class="apps">' + list.map(row).join('') + '</div></div>';
   }).join('') +
     '<details class="mode"><summary>Rentals (hourly packages)</summary><div class="apps">' + RENTALS.map(r =>
-      '<div class="app r3"><div><span class="at ' + r.app + '">' + esc(APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b><div class="hint">' + esc(r.pkg) + '</div></div>' +
-      '<span class="pr">' + (r.price ? rs(r.price) : '') + '</span><a href="' + esc(bookLink(r.app, null, null)) + '" target="_blank" rel="noopener">' + esc(APPS[r.app].name) + ' ↗</a></div>').join('') + '</div></details>';
+      '<div class="app"><div><span class="at ' + r.app + '">' + esc(APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' +
+      r.pkgs.map(k => '<div class="hint">' + esc(k[0]) + ': <b>' + esc(k[1]) + '</b></div>').join('') + '</div>' +
+      '<a href="' + esc(bookLink(r.app, null, null)) + '" target="_blank" rel="noopener">' + esc(APPS[r.app].name) + ' ↗</a></div>').join('') + '</div></details>';
   $('results').hidden = false; $('modesSec').hidden = false;
   drawMap(a, b, trip.line);
   $('logRoute').textContent = 'Logging for: ' + $('routeTitle').textContent + ' (' + km.toFixed(1) + ' km)';
