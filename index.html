@@ -336,6 +336,19 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 </footer>
 </main>
 
+<style>
+/* Tablets and unfolded foldables: wider page; once a trip is compared, fares sit in a second column beside the map */
+@media (min-width:800px){
+  .wrap{max-width:700px}
+  .mapbox{height:clamp(340px,52vh,560px)}
+  .dlg{place-items:center}
+  body:has(#modesSec:not([hidden])) .wrap{max-width:1240px}
+  main.wrap:has(#modesSec:not([hidden])){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:32px;align-items:start}
+  main.wrap:has(#modesSec:not([hidden])) > section{grid-column:1}
+  main.wrap:has(#modesSec:not([hidden])) > #modesSec{grid-column:2;grid-row:1 / span 8;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;border-top:0}
+  main.wrap:has(#modesSec:not([hidden])) > footer{grid-column:1 / -1}
+}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
