@@ -755,7 +755,8 @@ function drawMap(a, b, line){
       const raster = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         {maxZoom: 19, keepBuffer: 6, updateWhenZooming: false, attribution: '© OpenStreetMap contributors'}).addTo(map);
       loadVectorLib().then(() => {
-        if (!window.maplibregl || !L.maplibreGL || !maplibregl.supported || !maplibregl.supported()) return;
+        const cv = document.createElement('canvas');
+        if (!window.maplibregl || !L.maplibreGL || !(cv.getContext('webgl2') || cv.getContext('webgl'))) return;
         const gl = L.maplibreGL({style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'positron'), interactive: false,
           attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © OpenStreetMap contributors'});
         gl.addTo(map); gl.bringToBack();
@@ -985,11 +986,11 @@ function bindSearch(input, box){
     try{
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
       const j = await (await fetch(url, {signal: ctl.signal})).json(); clearTimeout(t);
-      if (my !== seq) return;
+      if (my !== seq || document.activeElement !== input) return;
       const seen = new Set(items.map(i => i.name));
       const found = (j.features || []).map(f => {
         const pr = f.properties || {}, [lng, lat] = f.geometry.coordinates;
-        const area = [pr.district || pr.locality || pr.suburb, pr.city || pr.county].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+        const area = [pr.locality || pr.suburb || pr.district, pr.city || pr.county].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
         const ty = TYPE[pr.osm_value] || TYPE[pr.osm_key] || ['📍', (pr.osm_value || 'Place').replace(/_/g, ' ')];
         const name = pr.name || [pr.housenumber, pr.street].filter(Boolean).join(' ');
         if (!name) return null;
