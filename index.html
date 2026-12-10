@@ -118,6 +118,15 @@ header p{margin:0;font-size:14px;font-weight:500}
 .dot{width:14px;height:14px;border-radius:50%;margin:auto;border:3px solid var(--ink)}
 .dot.b{background:var(--ink)}
 .vline{width:2px;height:14px;background:var(--line);margin:2px 0 2px 10px}
+.inp{position:relative}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:900;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:min(360px,55vh);overflow-y:auto;padding:4px}
+.sugg[hidden]{display:none}
+.sugg button{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;width:100%;min-height:48px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.sugg button:hover,.sugg button.on{background:light-dark(#f3f1ea,#26262a)}
+.sugg .ic{font-size:18px;text-align:center}
+.sugg b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg .hd{font-size:12px;color:var(--mut);padding:6px 10px 2px}
 .trip input,.trip select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 .row2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .row2>*{flex:1 1 140px}
@@ -131,11 +140,10 @@ header p{margin:0;font-size:14px;font-weight:500}
 <main class="wrap">
 <section style="border:0;padding-top:16px">
   <form class="trip" id="tripForm" autocomplete="off">
-    <div class="field loc"><span class="dot"></span><input id="from" list="places" placeholder="Pickup, e.g. Andheri Station" aria-label="Pickup"><button type="button" class="gps" id="gps" aria-label="Use my current location" title="Use my current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button></div>
+    <div class="field loc"><span class="dot"></span><div class="inp"><input id="from" placeholder="Pickup, e.g. Andheri Station" aria-label="Pickup" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sug-from" aria-expanded="false"><div class="sugg" id="sug-from" role="listbox" hidden></div></div><button type="button" class="gps" id="gps" aria-label="Use my current location" title="Use my current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button></div>
     <p class="small" id="gpsNote" style="margin:6px 0 0 32px">Tap ⌖ to use your current location, or pick any area.</p>
     <div class="vline"></div>
-    <label class="field"><span class="dot b"></span><input id="to" list="places" placeholder="Drop, e.g. BKC" aria-label="Drop"></label>
-    <datalist id="places"></datalist>
+    <div class="field"><span class="dot b"></span><div class="inp"><input id="to" placeholder="Drop, e.g. BKC" aria-label="Drop" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sug-to" aria-expanded="false"><div class="sugg" id="sug-to" role="listbox" hidden></div></div></div>
     <div class="row2">
       <label><span class="small">When</span>
         <select id="when"><option value="now">Leaving now</option><option value="am">Morning peak (8–11am)</option><option value="pm">Evening peak (5–9pm)</option><option value="day">Off-peak daytime</option><option value="night">Night (12–5am)</option></select></label>
@@ -277,7 +285,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
   <p id="rateNote">Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
-  <p>Safar is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>; app prices tuned with real Uber, Ola and Rapido fares from December 2026.</p>
+  <p>Safar is independent and not affiliated with Uber, Ola, Rapido or Namma Yatri. Place search © OpenStreetMap contributors (Photon). Rates last updated <span id="upd"></span>; app prices tuned with real Uber, Ola and Rapido fares from December 2026.</p>
 </footer>
 </main>
 
@@ -611,7 +619,7 @@ const store = {
 $('upd').textContent = UPDATED;
 
 let here = null; // [label, lat, lng] from the phone's GPS
-const find = v => { if (here && v.trim() === here[0]) return here; v = v.trim().toLowerCase(); return PLACES.find(p => p[0].toLowerCase() === v) || PLACES.find(p => v.length > 2 && p[0].toLowerCase().includes(v)); };
+const find = v => { if (here && v.trim() === here[0]) return here; const ex = picked.get(v.trim()); if (ex) return ex; v = v.trim().toLowerCase(); return PLACES.find(p => p[0].toLowerCase() === v) || PLACES.find(p => v.length > 2 && p[0].toLowerCase().includes(v)); };
 const hav = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1]-a[1]), dLo = r(b[2]-a[2]);
   const h = Math.sin(dLa/2)**2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLo/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const fareWith = (rates, cls, km) => { const r = rates[cls]; return km <= r.minKm ? r.min : r.min + (km - r.minKm) * r.perKm; };
@@ -875,10 +883,83 @@ function useGps(quiet){
   {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 }
 $('gps').addEventListener('click', () => useGps(false));
+// ----- Place search: local list + stations instantly, then any place from OpenStreetMap (Photon) -----
+const picked = new Map();   // label -> [label, lat, lng] chosen from online search
+try{ store.get('safar.recentPlaces', []).forEach(p => picked.set(p[0], p)); }catch(e){}
+const BBOX = {mumbai: [72.75, 18.85, 73.35, 19.50], bengaluru: [77.35, 12.75, 77.85, 13.25]};
+const TYPE = {cafe:['☕','Café'], restaurant:['🍽️','Restaurant'], fast_food:['🍔','Fast food'], bar:['🍸','Bar'], pub:['🍺','Pub'], hotel:['🏨','Hotel'],
+  guest_house:['🏨','Guest house'], cinema:['🎬','Cinema'], theatre:['🎭','Theatre'], mall:['🛍️','Mall'], supermarket:['🛒','Supermarket'], hospital:['🏥','Hospital'],
+  clinic:['🏥','Clinic'], school:['🏫','School'], college:['🎓','College'], university:['🎓','University'], station:['🚉','Station'], aerodrome:['✈️','Airport'],
+  park:['🌳','Park'], place_of_worship:['🛕','Place of worship'], museum:['🏛️','Museum'], stadium:['🏟️','Stadium'], office:['🏢','Office'],
+  apartments:['🏢','Apartments'], residential:['🏘️','Residential'], building:['🏢','Building'], bank:['🏦','Bank'], attraction:['📍','Attraction']};
+function remember(p){ picked.set(p[0], p);
+  const r = store.get('safar.recentPlaces', []).filter(x => x[0] !== p[0]); r.unshift(p); store.set('safar.recentPlaces', r.slice(0, 30)); }
+function bindSearch(input, box){
+  let timer = 0, seq = 0, items = [], idx = -1;
+  const close = () => { box.hidden = true; input.setAttribute('aria-expanded', 'false'); idx = -1; };
+  const draw = (list, head) => {
+    items = list;
+    if (!list.length){ close(); return; }
+    box.innerHTML = (head ? '<div class="hd">' + esc(head) + '</div>' : '') + list.map((it, i) =>
+      '<button type="button" role="option" data-i="' + i + '"><span class="ic">' + it.ic + '</span><span><b>' + esc(it.name) + '</b><small>' + esc(it.sub) + '</small></span></button>').join('');
+    box.hidden = false; input.setAttribute('aria-expanded', 'true');
+  };
+  const local = q => {
+    q = q.toLowerCase();
+    const near = PLACES.filter(p => p[0].toLowerCase().includes(q)).sort((x, y) => x[0].toLowerCase().indexOf(q) - y[0].toLowerCase().indexOf(q)).slice(0, 5)
+      .map(p => ({ic: /Station|Terminus/.test(p[0]) ? '🚉' : /Airport/.test(p[0]) ? '✈️' : '📍', name: p[0], sub: CITY.name + ' · saved place', place: p}));
+    const recent = [...picked.values()].filter(p => p[0].toLowerCase().includes(q) && hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 3)
+      .map(p => ({ic: '🕘', name: p[0], sub: 'Recent', place: p}));
+    return recent.concat(near);
+  };
+  async function online(q, my){
+    const bb = BBOX[CITY.id];
+    const url = 'https://photon.komoot.io/api/?limit=8&lang=en&q=' + encodeURIComponent(q) + '&lat=' + CITY.center[0] + '&lon=' + CITY.center[1] + '&bbox=' + bb.join(',');
+    try{
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+      const j = await (await fetch(url, {signal: ctl.signal})).json(); clearTimeout(t);
+      if (my !== seq) return;
+      const seen = new Set(items.map(i => i.name));
+      const found = (j.features || []).map(f => {
+        const pr = f.properties || {}, [lng, lat] = f.geometry.coordinates;
+        const area = [pr.district || pr.locality || pr.suburb, pr.city || pr.county].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+        const ty = TYPE[pr.osm_value] || TYPE[pr.osm_key] || ['📍', (pr.osm_value || 'Place').replace(/_/g, ' ')];
+        const name = pr.name || [pr.housenumber, pr.street].filter(Boolean).join(' ');
+        if (!name) return null;
+        const label = name + (area ? ', ' + area.split(',')[0] : '');
+        return {ic: ty[0], name: label, sub: ty[1] + (pr.street && pr.name ? ' · ' + pr.street : '') + (area ? ' · ' + area : ''), place: [label, +lat.toFixed(5), +lng.toFixed(5)]};
+      }).filter(x => x && !seen.has(x.name) && !seen.has(x.place[0]) && (seen.add(x.name), true));
+      draw(items.concat(found).slice(0, 10), '');
+    }catch(e){}
+  }
+  input.addEventListener('input', () => {
+    const q = input.value.trim(); seq++; clearTimeout(timer);
+    if (q.length < 2){ close(); return; }
+    draw(local(q), '');
+    if (q.length >= 3){ const my = seq; timer = setTimeout(() => online(q, my), 350); }
+  });
+  input.addEventListener('focus', () => {
+    if (input.value.trim()) return;
+    const rec = store.get('safar.recentPlaces', []).filter(p => hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 5);
+    if (rec.length) draw(rec.map(p => ({ic: '🕘', name: p[0], sub: 'Recent', place: p})), 'Recent places');
+  });
+  input.addEventListener('keydown', e => {
+    if (box.hidden) return;
+    const bs = box.querySelectorAll('button');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('on', i === idx)); }
+    else if (e.key === 'Enter' && idx >= 0){ e.preventDefault(); bs[idx].click(); }
+    else if (e.key === 'Escape') close();
+  });
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return;
+    const it = items[+b.dataset.i]; input.value = it.place[0]; remember(it.place); close(); });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+}
+bindSearch($('from'), $('sug-from')); bindSearch($('to'), $('sug-to'));
+
 function setCity(id){
   CITY = CITIES[id] || CITIES.mumbai; RATES = CITY.rates; PLACES = CITY.places; here = null;
   $('city').value = CITY.id;
-  $('places').innerHTML = PLACES.map(p => '<option value="' + esc(p[0]) + '">').join('');
   $('from').placeholder = 'Pickup, e.g. ' + CITY.eg[0]; $('to').placeholder = 'Drop, e.g. ' + CITY.eg[1];
   $('rateNote').textContent = CITY.note;
   if (trip){ trip = null; $('from').value = ''; $('to').value = ''; $('km').value = ''; $('results').hidden = true; $('modesSec').hidden = true; }
