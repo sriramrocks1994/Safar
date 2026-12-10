@@ -154,6 +154,9 @@ header p{margin:0;font-size:14px;font-weight:500}
 .mapbox[hidden]+.sheet{margin-top:0;box-shadow:none}
 .mapbox[hidden]+.sheet::before{display:none}
 .leaflet-container{font:inherit}
+.leaflet-tile-pane{filter:saturate(.85)}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}}
 .leaflet-control-attribution{font-size:10px;opacity:.75;margin-bottom:26px!important}
 .rt-case{stroke:#fff}
 .rt-base{stroke:#141414}
@@ -600,8 +603,9 @@ function drawMap(a, b, line){
       map = L.map('map', {zoomControl: false, scrollWheelZoom: false, zoomSnap: 0.1, zoomDelta: 0.5, inertia: true,
         inertiaDeceleration: 2200, fadeAnimation: true, zoomAnimation: true, markerZoomAnimation: true, tap: false});
       map.attributionControl.setPrefix('');
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (dark ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png',
-        {maxZoom: 19, subdomains: 'abcd', keepBuffer: 6, updateWhenZooming: false, attribution: '© OpenStreetMap © CARTO'}).addTo(map);
+      // OpenStreetMap tiles (free, light use). For a big public launch switch to a keyed provider such as MapTiler.
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {maxZoom: 19, keepBuffer: 6, updateWhenZooming: false, attribution: '© OpenStreetMap contributors'}).addTo(map);
       map.setView([a[1], a[2]], 15);
     }
     cancelAnimationFrame(carTimer); clearInterval(idleTimer);
