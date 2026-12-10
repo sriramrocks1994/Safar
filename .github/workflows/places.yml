@@ -15,7 +15,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python tools/build_places.py
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Download OpenStreetMap extracts (Geofabrik)
+        run: |
+          curl -sSfL -o west.pbf https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf
+          curl -sSfL -o south.pbf https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf
+          ls -lh *.pbf
+      - name: Cut cities and keep named places
+        run: |
+          F='nwr/amenity=cafe,restaurant,fast_food,bar,pub,ice_cream,food_court,cinema,theatre,arts_centre,hospital,clinic,college,university,school,bank,police,bus_station,marketplace,place_of_worship,community_centre,library,townhall,courthouse,post_office,fuel,events_venue,nightclub nwr/tourism=hotel,guest_house,hostel,motel,attraction,museum,gallery,viewpoint,zoo,theme_park,aquarium nwr/shop=mall,department_store,supermarket nwr/leisure=park,stadium,sports_centre,garden,golf_course,water_park,beach_resort nwr/aeroway=terminal,aerodrome nwr/railway=station nwr/natural=beach nwr/place=neighbourhood,suburb,quarter,locality nwr/historic nwr/office nwr/building'
+          for c in "mumbai west.pbf 72.75,18.85,73.35,19.50" "bengaluru south.pbf 77.35,12.75,77.85,13.25"; do
+            set -- $c
+            osmium extract -b $3 $2 -o $1.pbf --overwrite
+            osmium tags-filter $1.pbf $F -o $1-f.pbf --overwrite
+            osmium tags-filter $1-f.pbf nwr/name -o $1-n.pbf --overwrite
+            osmium export $1-n.pbf -f geojsonseq -o $1.geojsonseq --overwrite --geometry-types=point,linestring,polygon
+          done
+      - run: python tools/build_places.py mumbai=mumbai.geojsonseq bengaluru=bengaluru.geojsonseq
       - run: |
           git config user.name "safar-bot"
           git config user.email "safar-bot@users.noreply.github.com"

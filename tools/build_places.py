@@ -45,10 +45,30 @@ def kind(t):
             if c: return c
     return 'place'
 RANK = ['train','air','area','sight','mall','hotel','thea','cine','hosp','edu','rest','cafe','fast','bar','park','sport','beach','venue','mkt','bus','office','bank','gov','wor','school','shop','fuel','bldg','place']
+def from_seq(path):
+    out = []
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            line = line.strip().lstrip('\x1e')
+            if not line: continue
+            ft = json.loads(line); g = ft.get('geometry') or {}; c = g.get('coordinates')
+            pts = []
+            def walk(x):
+                if isinstance(x[0], (int, float)): pts.append(x)
+                else:
+                    for y in x: walk(y)
+            if c: walk(c)
+            if not pts: continue
+            out.append({'tags': ft.get('properties', {}), 'lat': sum(p[1] for p in pts) / len(pts), 'lon': sum(p[0] for p in pts) / len(pts)})
+    return out
+SEQ = dict(a.split('=', 1) for a in sys.argv[1:])   # e.g. mumbai=/tmp/mumbai.geojsonseq
 done = 0
 for city, bb in CITIES.items():
     rows, seen, elems = [], set(), []
-    for g in GROUPS:
+    if SEQ:
+        if city not in SEQ: continue
+        elems = from_seq(SEQ[city]); print(city, 'from extract', len(elems))
+    for g in ([] if SEQ else GROUPS):
         part = fetch(query(bb, g))
         if part is None: elems = None; break
         elems += part; time.sleep(15)
