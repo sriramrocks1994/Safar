@@ -285,7 +285,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
   <p id="rateNote">Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
-  <p>Safar is independent and not affiliated with Uber, Ola, Rapido or Namma Yatri. Place search © OpenStreetMap contributors (Photon). Rates last updated <span id="upd"></span>; app prices tuned with real Uber, Ola and Rapido fares from December 2026.</p>
+  <p>Safar is independent and not affiliated with Uber, Ola, Rapido or Namma Yatri. Places © OpenStreetMap contributors (ODbL). Rates last updated <span id="upd"></span>; app prices tuned with real Uber, Ola and Rapido fares from December 2026.</p>
 </footer>
 </main>
 
@@ -892,6 +892,51 @@ const TYPE = {cafe:['☕','Café'], restaurant:['🍽️','Restaurant'], fast_fo
   clinic:['🏥','Clinic'], school:['🏫','School'], college:['🎓','College'], university:['🎓','University'], station:['🚉','Station'], aerodrome:['✈️','Airport'],
   park:['🌳','Park'], place_of_worship:['🛕','Place of worship'], museum:['🏛️','Museum'], stadium:['🏟️','Stadium'], office:['🏢','Office'],
   apartments:['🏢','Apartments'], residential:['🏘️','Residential'], building:['🏢','Building'], bank:['🏦','Bank'], attraction:['📍','Attraction']};
+// Bundled OpenStreetMap places (data/<city>.json, refreshed monthly by a GitHub Action). Row: [name, lat, lng, type]
+const POI = {}, POI_LOADING = {};
+const PTYPE = {cafe:['☕','Café'], rest:['🍽️','Restaurant'], fast:['🍔','Fast food'], bar:['🍸','Bar / pub'], cine:['🎬','Cinema'], thea:['🎭','Theatre'],
+  venue:['🎪','Venue'], hosp:['🏥','Hospital / clinic'], edu:['🎓','College'], school:['🏫','School'], bank:['🏦','Bank'], gov:['🏛️','Public office'],
+  bus:['🚌','Bus depot'], mkt:['🧺','Market'], wor:['🛕','Place of worship'], fuel:['⛽','Petrol pump'], hotel:['🏨','Hotel'], sight:['📸','Landmark'],
+  mall:['🛍️','Mall'], shop:['🛒','Supermarket'], park:['🌳','Park'], sport:['🏟️','Sports'], air:['✈️','Airport'], train:['🚉','Station'],
+  beach:['🏖️','Beach'], area:['📍','Area'], office:['🏢','Office'], bldg:['🏢','Building'], place:['📍','Place']};
+function loadPOI(id){
+  if (POI[id] || POI_LOADING[id]) return POI_LOADING[id] || Promise.resolve();
+  POI_LOADING[id] = fetch('data/' + id + '.json').then(r => r.ok ? r.json() : []).then(rows => {
+    POI[id] = rows.map(r => [r[0], r[1], r[2], r[3], r[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')]);
+  }).catch(() => { POI[id] = []; }).finally(() => { delete POI_LOADING[id]; });
+  return POI_LOADING[id];
+}
+function areaOf(lat, lng, full){
+  let best = null, bd = 1e9;
+  for (const p of PLACES){ if (/Station|Terminus|Airport/.test(p[0])) continue;
+    const d = (p[1] - lat) ** 2 + ((p[2] - lng) * 0.95) ** 2; if (d < bd){ bd = d; best = p[0]; } }
+  return !best ? '' : full ? best : best.split(/[,(]/)[0].trim();
+}
+function poiSearch(q, max){
+  const rows = POI[CITY.id]; if (!rows || !rows.length || max <= 0) return [];
+  const toks = q.normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/).filter(Boolean);
+  const main = toks.slice().sort((a, b) => b.length - a.length)[0];
+  const cand = [];
+  for (const r of rows){
+    const at = r[4].indexOf(main); if (at < 0) continue;
+    cand.push([r, at === 0 ? 0 : /[\s\-(&'.\/]/.test(r[4][at - 1]) ? 1 : 2]);
+    if (cand.length > 4000) break;
+  }
+  const out = [];
+  for (const [r, sc] of cand){
+    let area = null, ok = true, bonus = 0;
+    for (const t of toks){ if (t === main || r[4].includes(t)) continue;
+      area = area ?? areaOf(r[1], r[2], true).toLowerCase();
+      if (area.includes(t)) bonus = 0; else { ok = false; break; } }
+    if (ok) out.push([r, sc + bonus]);
+  }
+  out.sort((a, b) => a[1] - b[1]);   // file is already ordered by importance, sort is stable
+  return out.slice(0, max).map(([r]) => {
+    const ty = PTYPE[r[3]] || PTYPE.place, ar = areaOf(r[1], r[2]);
+    const label = r[3] === 'area' || !ar || r[0].toLowerCase().includes(ar.toLowerCase()) ? r[0] : r[0] + ', ' + ar;
+    return {ic: ty[0], name: label, sub: ty[1] + (ar ? ' · near ' + ar : ''), place: [label, r[1], r[2]]};
+  });
+}
 function remember(p){ picked.set(p[0], p);
   const r = store.get('safar.recentPlaces', []).filter(x => x[0] !== p[0]); r.unshift(p); store.set('safar.recentPlaces', r.slice(0, 30)); }
 function bindSearch(input, box){
@@ -906,11 +951,13 @@ function bindSearch(input, box){
   };
   const local = q => {
     q = q.toLowerCase();
-    const near = PLACES.filter(p => p[0].toLowerCase().includes(q)).sort((x, y) => x[0].toLowerCase().indexOf(q) - y[0].toLowerCase().indexOf(q)).slice(0, 5)
-      .map(p => ({ic: /Station|Terminus/.test(p[0]) ? '🚉' : /Airport/.test(p[0]) ? '✈️' : '📍', name: p[0], sub: CITY.name + ' · saved place', place: p}));
+    const near = PLACES.filter(p => p[0].toLowerCase().includes(q)).sort((x, y) => x[0].toLowerCase().indexOf(q) - y[0].toLowerCase().indexOf(q)).slice(0, 4)
+      .map(p => ({ic: /Station|Terminus/.test(p[0]) ? '🚉' : /Airport/.test(p[0]) ? '✈️' : '📍', name: p[0], sub: CITY.name + ' · area', place: p}));
     const recent = [...picked.values()].filter(p => p[0].toLowerCase().includes(q) && hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 3)
       .map(p => ({ic: '🕘', name: p[0], sub: 'Recent', place: p}));
-    return recent.concat(near);
+    const out = recent.concat(near), seen = new Set(out.map(i => i.name.toLowerCase()));
+    for (const it of poiSearch(q, 12 - out.length)) if (!seen.has(it.name.toLowerCase())){ seen.add(it.name.toLowerCase()); out.push(it); }
+    return out.slice(0, 12);
   };
   async function online(q, my){
     const bb = BBOX[CITY.id];
@@ -935,10 +982,12 @@ function bindSearch(input, box){
   input.addEventListener('input', () => {
     const q = input.value.trim(); seq++; clearTimeout(timer);
     if (q.length < 2){ close(); return; }
-    draw(local(q), '');
-    if (q.length >= 3){ const my = seq; timer = setTimeout(() => online(q, my), 350); }
+    const loc = local(q); draw(loc, '');
+    if (!POI[CITY.id]) loadPOI(CITY.id).then(() => { if (input.value.trim() === q && document.activeElement === input) draw(local(q), ''); });
+    if (q.length >= 3 && loc.length < 4){ const my = seq; timer = setTimeout(() => online(q, my), 350); }
   });
   input.addEventListener('focus', () => {
+    loadPOI(CITY.id);
     if (input.value.trim()) return;
     const rec = store.get('safar.recentPlaces', []).filter(p => hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 5);
     if (rec.length) draw(rec.map(p => ({ic: '🕘', name: p[0], sub: 'Recent', place: p})), 'Recent places');

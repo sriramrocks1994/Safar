@@ -17,9 +17,10 @@ CODE = {'cafe':'cafe','restaurant':'rest','fast_food':'fast','bar':'bar','pub':'
         'museum':'sight','gallery':'sight','viewpoint':'sight','zoo':'sight','theme_park':'sight','aquarium':'sight','mall':'mall','department_store':'mall',
         'supermarket':'shop','park':'park','garden':'park','stadium':'sport','sports_centre':'sport','golf_course':'sport','water_park':'sight','beach_resort':'hotel',
         'terminal':'air','aerodrome':'air','station':'train','beach':'beach','neighbourhood':'area','suburb':'area','quarter':'area','locality':'area'}
-def query(bb):
+GROUPS = [SEL[:8], SEL[8:10], SEL[10:]]   # smaller queries are kinder to the free servers
+def query(bb, sel):
     b = '(%s,%s,%s,%s)' % bb
-    parts = ''.join('nwr["name"]["%s"~"^(%s)$"]%s;' % (k, v, b) if v != '.' else 'nwr["name"]["%s"]%s;' % (k, b) for k, v in SEL)
+    parts = ''.join('nwr["name"]["%s"~"^(%s)$"]%s;' % (k, v, b) if v != '.' else 'nwr["name"]["%s"]%s;' % (k, b) for k, v in sel)
     return '[out:json][timeout:600][maxsize:1073741824];(' + parts + ');out center tags;'
 def fetch(q):
     data = urllib.parse.urlencode({'data': q}).encode()
@@ -29,10 +30,10 @@ def fetch(q):
                 req = urllib.request.Request(s, data=data, headers={'User-Agent': 'Safar-fare-app/1.0 (github.com/sriramrocks1994/Safar)'})
                 with urllib.request.urlopen(req, timeout=900) as r:
                     j = json.load(r)
-                    if j.get('elements'): print('ok from', s, len(j['elements'])); return j['elements']
+                    if 'elements' in j and 'remark' not in j: print('ok from', s, len(j['elements'])); return j['elements']
             except Exception as e: print('fail', s, e)
-        time.sleep(30 * (attempt + 1))
-    sys.exit('all servers failed')
+        time.sleep(45 * (attempt + 1))
+    return None
 def kind(t):
     for k, _ in SEL:
         v = t.get(k)
@@ -44,9 +45,15 @@ def kind(t):
             if c: return c
     return 'place'
 RANK = ['train','air','area','sight','mall','hotel','thea','cine','hosp','edu','rest','cafe','fast','bar','park','sport','beach','venue','mkt','bus','office','bank','gov','wor','school','shop','fuel','bldg','place']
+done = 0
 for city, bb in CITIES.items():
-    rows, seen = [], set()
-    for e in fetch(query(bb)):
+    rows, seen, elems = [], set(), []
+    for g in GROUPS:
+        part = fetch(query(bb, g))
+        if part is None: elems = None; break
+        elems += part; time.sleep(15)
+    if elems is None: print(city, 'skipped - servers busy, keeping the old file'); continue
+    for e in elems:
         t = e.get('tags', {}); n = (t.get('name:en') or t.get('name') or '').strip()
         lat = e.get('lat') or e.get('center', {}).get('lat'); lng = e.get('lon') or e.get('center', {}).get('lon')
         if not n or lat is None or len(n) > 70: continue
@@ -55,5 +62,6 @@ for city, bb in CITIES.items():
         seen.add(key); rows.append([n, round(lat, 5), round(lng, 5), k])
     rows.sort(key=lambda r: (RANK.index(r[3]) if r[3] in RANK else 99, r[0].lower()))
     with open('data/%s.json' % city, 'w', encoding='utf-8') as f: json.dump(rows, f, ensure_ascii=False, separators=(',', ':'))
-    print(city, len(rows))
+    print(city, len(rows)); done += 1
     time.sleep(20)
+if not done: sys.exit('all servers failed')
