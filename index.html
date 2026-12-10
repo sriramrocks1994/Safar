@@ -138,7 +138,7 @@ header p{margin:0;font-size:14px;font-weight:500}
     <datalist id="places"></datalist>
     <div class="row2">
       <label><span class="small">When</span>
-        <select id="when"><option value="now">Leaving now</option><option value="peak">Peak (8–11am, 5–9pm)</option><option value="day">Off-peak daytime</option><option value="night">Night (12–5am)</option></select></label>
+        <select id="when"><option value="now">Leaving now</option><option value="am">Morning peak (8–11am)</option><option value="pm">Evening peak (5–9pm)</option><option value="day">Off-peak daytime</option><option value="night">Night (12–5am)</option></select></label>
       <label><span class="small">Distance (km) – optional</span><input id="km" type="number" inputmode="decimal" min="0.5" max="80" step="0.1" placeholder="Auto"></label>
     </div>
     <div class="row2">
@@ -303,9 +303,8 @@ const UPDATED = 'September 2026';
 const PEAK = 1.5, ROAD_FACTOR = 1.35;
 // Offers: replace these examples with real, current offers before launch.
 const OFFERS = [
-  {app:'Rapido', text:'Example: 50% off your first auto ride', code:'EXAMPLE50', sample:true},
-  {app:'Uber', text:'Example: ₹30 off Moto rides this week', code:'EXAMPLE30', sample:true},
-  {app:'Ola', text:'Example: 10% back with a partner bank card', code:'', sample:true}
+  // Real offers seen in the apps. Remove when they expire.
+  {app:'Rapido', text:'Free first auto ride with code FREERIDE (you still pay the minimum base fare; T&C apply). Seen 10 Dec 2026.', code:'FREERIDE'}
 ];
 const APPS = {
   uber:   {name:'Uber',   pkg:'com.ubercab'},
@@ -324,52 +323,53 @@ const GROUPS = [
 // Price curves fitted to real app prices (Dec 2026), price = c x km^p for trips of 12 km or more,
 // following the government fare shape below 12 km. Data: Thu morning peak (~9:20 am) from Kandivali East
 // to T1/T2 airport, Pali Hill and Gateway of India; night = Wed 12:30 am to Dadar.
-// n = night price compared with morning peak (from real data where seen).
+// n = night price and e = evening-peak price, compared with morning peak (from real data where seen; Uber e includes its usual evening surge).
 const RIDES = [
-  {id:'rp-bike',  app:'rapido', g:'bike',  name:'Bike', c:51.83, p:0.551, n:0.68},
-  {id:'rp-bikew', app:'rapido', g:'bike',  name:'Bike Rated by Women', c:51.83, p:0.551, n:0.68},
-  {id:'rp-scoot', app:'rapido', g:'bike',  name:'Scooty', c:57.04, p:0.554, n:0.68},
-  {id:'ub-saver', app:'uber',   g:'bike',  name:'Bike Saver', c:29.31, p:0.755},
-  {id:'ub-moto',  app:'uber',   g:'bike',  name:'Bike', c:31.96, p:0.757},
-  {id:'ub-scoot', app:'uber',   g:'bike',  name:'Scooty', c:33.6, p:0.757},
-  {id:'ol-bike',  app:'ola',    g:'bike',  name:'Bike', c:35.04, p:0.661, n:0.96, noIsland:true},
-  {id:'rp-auto',  app:'rapido', g:'auto',  name:'Auto', c:30.63, p:0.813},
-  {id:'ol-auto',  app:'ola',    g:'auto',  name:'Auto', c:21.03, p:0.96},
-  {id:'ub-auto',  app:'uber',   g:'auto',  name:'Auto', c:23.13, p:0.96, rough:true},
-  {id:'rp-autop', app:'rapido', g:'auto',  name:'Auto Priority', c:26.27, p:0.952},
+  {id:'rp-bike',  app:'rapido', g:'bike',  name:'Bike', c:51.83, p:0.551, e:0.91, n:0.68},
+  {id:'rp-bikew', app:'rapido', g:'bike',  name:'Bike Rated by Women', c:51.83, p:0.551, e:0.91, n:0.68},
+  {id:'rp-scoot', app:'rapido', g:'bike',  name:'Scooty', c:57.04, p:0.554, e:0.91, n:0.68},
+  {id:'ub-saver', app:'uber',   g:'bike',  name:'Bike Saver', c:29.31, p:0.755, e:1.16},
+  {id:'ub-moto',  app:'uber',   g:'bike',  name:'Bike', c:31.96, p:0.757, e:1.15},
+  {id:'ub-scoot', app:'uber',   g:'bike',  name:'Scooty', c:33.6, p:0.757, e:1.15},
+  {id:'ol-bike',  app:'ola',    g:'bike',  name:'Bike', c:35.04, p:0.661, e:1.11, n:0.96, noIsland:true},
+  {id:'rp-auto',  app:'rapido', g:'auto',  name:'Auto', c:30.63, p:0.813, e:1.23},
+  {id:'ol-auto',  app:'ola',    g:'auto',  name:'Auto', c:21.03, p:0.96, e:1.01},
+  {id:'ub-auto',  app:'uber',   g:'auto',  name:'Auto', c:23.13, p:0.96, e:1.1, rough:true},
+  {id:'rp-autop', app:'rapido', g:'auto',  name:'Auto Priority', c:26.27, p:0.952, e:1.24},
   {only:'bengaluru', id:'ny-auto', app:'namma', g:'auto', name:'Auto', meterLike:'auto', add:10},
   {id:'st-auto',  app:'street', g:'auto',  name:'Street auto (meter)', meter:true},
-  {id:'ol-mini',  app:'ola',    g:'cab',   name:'Mini', c:18.27, p:1.043, n:0.82},
-  {id:'ub-go',    app:'uber',   g:'cab',   name:'Uber Go', c:13.19, p:1.195, n:0.68},
-  {id:'rp-eco',   app:'rapido', g:'cab',   name:'Cab Economy', c:51.96, p:0.769, n:0.77},
-  {only:'mumbai', id:'ub-taxi',  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:17.19, p:1.095, n:0.86},
-  {id:'ol-prio',  app:'ola',    g:'cab',   name:'Priority', c:25.61, p:1.004, n:0.73},
-  {id:'ub-gop',   app:'uber',   g:'cab',   name:'Go Priority', c:18.58, p:1.105, n:0.75},
-  {id:'rp-prio',  app:'rapido', g:'cab',   name:'Cab Priority', c:74.74, p:0.687, n:0.87},
+  {id:'ol-mini',  app:'ola',    g:'cab',   name:'Mini', c:18.27, p:1.043, e:1.06, n:0.82},
+  {id:'ub-go',    app:'uber',   g:'cab',   name:'Uber Go', c:13.19, p:1.195, e:1.53, n:0.68},
+  {id:'rp-eco',   app:'rapido', g:'cab',   name:'Cab Economy', c:51.96, p:0.769, e:0.99, n:0.77},
+  {only:'mumbai', id:'ub-taxi',  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:17.19, p:1.095, e:1.13, n:0.86},
+  {id:'ol-prio',  app:'ola',    g:'cab',   name:'Priority', c:25.61, p:1.004, e:1.11, n:0.73},
+  {id:'ub-gop',   app:'uber',   g:'cab',   name:'Go Priority', c:18.58, p:1.105, e:1.62, n:0.75},
+  {id:'rp-prio',  app:'rapido', g:'cab',   name:'Cab Priority', c:74.74, p:0.687, e:1.04, n:0.87},
   {only:'mumbai', id:'st-taxi',  app:'street', g:'cab',   name:'Kaali-peeli taxi (meter)', meter:true},
   {only:'bengaluru', id:'ny-cab', app:'namma', g:'cab', name:'Cab', meterLike:'cab', add:0},
-  {id:'ub-gosed', app:'uber',   g:'sedan', name:'Go Sedan', c:24.71, p:1.001},
-  {id:'ol-sedan', app:'ola',    g:'sedan', name:'Prime Sedan', c:25.47, p:1.011, n:0.74},
-  {id:'ub-prem',  app:'uber',   g:'sedan', name:'Premier AC', c:21.19, p:1.087, n:0.71},
-  {id:'rp-sedan', app:'rapido', g:'sedan', name:'Cab Sedan', c:47.59, p:0.832, n:0.85},
-  {id:'ol-plus',  app:'ola',    g:'sedan', name:'Prime Plus', c:29.39, p:0.993, n:0.75},
-  {id:'rp-premi', app:'rapido', g:'sedan', name:'Cab Premium', c:80.21, p:0.692, n:0.80},
-  {id:'ub-elec',  app:'uber',   g:'sedan', name:'Electric', c:24.86, p:1.084, n:0.75},
-  {id:'ub-xl',    app:'uber',   g:'xl',    name:'UberXL', c:41.86, p:0.908, n:0.87},
-  {id:'ol-suv',   app:'ola',    g:'xl',    name:'Prime SUV', c:37.53, p:0.977, n:0.76},
-  {id:'ub-pxl',   app:'uber',   g:'xl',    name:'Premier XL', c:100.92, p:0.645},
-  {id:'rp-xl',    app:'rapido', g:'xl',    name:'Cab XL', c:88.55, p:0.731, n:0.90},
-  {id:'ub-black', app:'uber',   g:'xl',    name:'Black', c:63.82, p:0.887, n:0.77},
-  {only:'mumbai', id:'ub-pet',   app:'uber',   g:'xl',    name:'Uber Pet', c:156.86, p:0.573}
+  {id:'ub-gosed', app:'uber',   g:'sedan', name:'Go Sedan', c:24.71, p:1.001, e:1.65},
+  {id:'ol-sedan', app:'ola',    g:'sedan', name:'Prime Sedan', c:25.47, p:1.011, e:1.14, n:0.74},
+  {id:'ub-prem',  app:'uber',   g:'sedan', name:'Premier AC', c:21.19, p:1.087, e:1.65, n:0.71},
+  {id:'rp-sedan', app:'rapido', g:'sedan', name:'Cab Sedan', c:47.59, p:0.832, e:0.99, n:0.85},
+  {id:'ol-plus',  app:'ola',    g:'sedan', name:'Prime Plus', c:29.39, p:0.993, e:1.16, n:0.75},
+  {id:'rp-premi', app:'rapido', g:'sedan', name:'Cab Premium', c:80.21, p:0.692, e:0.99, n:0.80},
+  {id:'ub-elec',  app:'uber',   g:'sedan', name:'Electric', c:24.86, p:1.084, e:1.88, n:0.75},
+  {id:'ub-xl',    app:'uber',   g:'xl',    name:'UberXL', c:41.86, p:0.908, e:1.81, n:0.87},
+  {id:'ol-suv',   app:'ola',    g:'xl',    name:'Prime SUV', c:37.53, p:0.977, e:1.17, n:0.76},
+  {id:'ub-pxl',   app:'uber',   g:'xl',    name:'Premier XL', c:100.92, p:0.645, e:1.33},
+  {id:'rp-xl',    app:'rapido', g:'xl',    name:'Cab XL', c:88.55, p:0.731, e:1.02, n:0.90},
+  {id:'ub-black', app:'uber',   g:'xl',    name:'Black', c:63.82, p:0.887, e:1.87, n:0.77},
+  {only:'mumbai', id:'ub-pet',   app:'uber',   g:'xl',    name:'Uber Pet', c:156.86, p:0.573, e:1.0}
 ];
 const NIGHT_APP = {rapido:0.78, ola:0.79, uber:0.76}; // used when a ride has no night price yet
+const EVE_APP = {rapido:1.04, ola:1.11, uber:1.43};   // evening peak vs morning peak (Thu 10 Dec 2026, 6:20–7:06 pm)
 const DAY_FACTOR = 0.88;   // off-peak daytime vs morning peak: assumed until afternoon prices are seen
-// Hourly packages (prices seen Dec 2026; they vary with time of day)
+// Hourly packages (prices seen Dec 2026; higher ranges are evening surge)
 const RENTALS = [
-  {app:'uber', name:'Go Rentals', pkgs:[['2 hr / 20 km','₹706–770'],['3 hr / 30 km','₹1,042'],['4 hr / 40 km','₹1,583']]},
-  {app:'uber', name:'Premier Rentals', pkgs:[['2 hr / 20 km','₹857–933'],['3 hr / 30 km','₹1,265'],['4 hr / 40 km','₹1,718']]},
-  {app:'uber', name:'XL Rentals', pkgs:[['2 hr / 20 km','₹1,087–1,183'],['3 hr / 30 km','₹1,600'],['4 hr / 40 km','₹2,156']]},
-  {app:'uber', name:'Black Rentals', pkgs:[['2 hr / 25 km','₹1,384–1,491'],['4 hr / 50 km','₹2,862']]},
+  {app:'uber', name:'Go Rentals', pkgs:[['2 hr / 20 km','₹706–770'],['3 hr / 30 km','₹1,042'],['4 hr / 40 km','₹1,583–2,347'],['5 hr / 50 km','₹2,020']]},
+  {app:'uber', name:'Premier Rentals', pkgs:[['2 hr / 20 km','₹857–933'],['3 hr / 30 km','₹1,265'],['4 hr / 40 km','₹1,718–2,608'],['5 hr / 50 km','₹2,380']]},
+  {app:'uber', name:'XL Rentals', pkgs:[['2 hr / 20 km','₹1,087–1,183'],['3 hr / 30 km','₹1,600'],['4 hr / 40 km','₹2,156–2,908'],['5 hr / 50 km','₹2,829']]},
+  {app:'uber', name:'Black Rentals', pkgs:[['2 hr / 25 km','₹1,384–1,491'],['3 hr / 35 km','₹2,406'],['4 hr / 50 km','₹2,862–3,441']]},
   {app:'ola',  name:'Hourly Rental', pkgs:[['Packages','see app']]}
 ];
 const rideName = r => (r.app === 'street' || r.name.startsWith(APPS[r.app].name) ? '' : APPS[r.app].name + ' ') + r.name;
@@ -617,7 +617,7 @@ const hav = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1]
 const fareWith = (rates, cls, km) => { const r = rates[cls]; return km <= r.minKm ? r.min : r.min + (km - r.minKm) * r.perKm; };
 const fare = (cls, km) => fareWith(RATES, cls, km);
 const period = w => { if (w !== 'now') return w; let h = new Date().getHours(); try{ h = +new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata'}).format(new Date()); }catch(e){}
-  return h < 5 ? 'night' : ((h >= 8 && h < 11) || (h >= 17 && h < 21)) ? 'peak' : 'day'; };
+  return h < 5 ? 'night' : (h >= 8 && h < 11) ? 'am' : (h >= 17 && h < 21) ? 'pm' : 'day'; };
 
 async function roadKm(a, b){ // live road distance where the network allows, else straight line x road factor
   try{
@@ -690,7 +690,7 @@ function estimate(r, km, per){
   const mum = k => fareWith(MUM_RATES, cls, k);
   const ratio = CITY.id === 'mumbai' ? 1 : fare(cls, km) / mum(km);
   const peakPrice = (km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * mum(km) / mum(12)) * ratio;
-  const mult = per === 'peak' ? 1 : per === 'night' ? (r.n || NIGHT_APP[r.app]) : DAY_FACTOR;
+  const mult = per === 'am' ? 1 : per === 'pm' ? (r.e || EVE_APP[r.app]) : per === 'night' ? (r.n || NIGHT_APP[r.app]) : DAY_FACTOR;
   const v = peakPrice * mult;
   return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
 }
@@ -807,11 +807,12 @@ function render(){
   });
   const max = Math.max(...bars.map(o => o.peak));
   const mins = sp => Math.round(km / sp * 60);
-  const sp = per === 'peak' ? 15 : per === 'night' ? 30 : 22;
+  const sp = per === 'am' || per === 'pm' ? 15 : per === 'night' ? 30 : 22;
   $('routeTitle').textContent = (a ? a[0] : 'Pickup') + ' → ' + (b ? b[0] : 'Drop');
   $('routeMeta').textContent = km.toFixed(1) + ' km · ' + src + ' · cab ~' + mins(sp) + ' min, bike ~' + mins(sp * 1.35) + ' min';
   $('best').innerHTML = 'Cheapest: ' + esc(rideName(win)) + ' <b>' + rs(win.normal) + '</b>' +
-    (per === 'peak' ? '<div class="small" style="color:inherit;font-weight:500">Busy time: prices are based on real morning-peak fares, which can include surge.</div>' : '') +
+    (per === 'am' ? '<div class="small" style="color:inherit;font-weight:500">Morning rush: prices are based on real morning fares, which can include surge.</div>' : '') +
+    (per === 'pm' && CITY.id === 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">Evening rush: Uber often adds surge ("Higher fares"), sometimes double Ola or Rapido. Check them first.</div>' : '') +
     (CITY.id !== 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(CITY.name) + ' prices are early estimates from the official rate card. Real ' + esc(CITY.name) + ' screenshots will sharpen them.</div>' : '');
   $('bars').innerHTML = bars.map(o =>
     '<div class="bar' + (o.id === win.id ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
@@ -848,7 +849,7 @@ $('tripForm').addEventListener('submit', async e => {
   let km, src, line = null;
   if (manual > 0){ km = Math.min(80, Math.max(0.5, manual)); src = 'your distance'; }
   else { $('err').textContent = 'Working out the route…'; const r = await roadKm(a, b); km = r.km; src = r.src; line = r.line; $('err').textContent = ''; }
-  trip = {a, b, km, src, line, per: period($('when').value)};
+  trip = {a, b, km, src, line, per: period($('when').value === 'peak' ? 'am' : $('when').value)};
   render();
   $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
 });
@@ -931,7 +932,7 @@ $('offers').addEventListener('click', async e => { const c = e.target.closest('.
 
 setCity(store.get('safar.city', 'mumbai'));
 const last = store.get('chalokitna.last', null);
-if (last && (last.city || 'mumbai') === CITY.id){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = last.when || 'now'; }
+if (last && (last.city || 'mumbai') === CITY.id){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = (last.when === 'peak' ? 'am' : last.when) || 'now'; }
 renderLog();
 // Fill pickup with current location automatically if the user already allowed it
 try{ navigator.permissions.query({name: 'geolocation'}).then(r => { if (r.state === 'granted') useGps(true); }).catch(() => {}); }catch(e){}
