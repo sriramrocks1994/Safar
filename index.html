@@ -105,6 +105,7 @@ header p{margin:0;font-size:14px;font-weight:500}
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg>
     <h1 style="flex:1">Safar</h1>
     <label class="citybtn"><span class="sr">City</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></svg><select id="city" aria-label="City"><option value="mumbai">Mumbai</option><option value="bengaluru">Bengaluru</option></select></label>
+    <label class="citybtn langbtn"><span class="sr">Language</span><select id="lang" aria-label="Language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></label>
     <p class="tag">All your rides in one place. Right fare, right time, right place.</p>
   </div>
   <div class="check"></div>
@@ -209,14 +210,47 @@ header p{margin:0;font-size:14px;font-weight:500}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:10px;border-radius:5px;vertical-align:middle;margin-right:5px}
 </style>
+
+<style>
+.langbtn select{font:600 13px Barlow,sans-serif}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.acts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px Barlow,sans-serif}
+.acts .wa{background:#25d366;border-color:#25d366;color:#08311a}
+#rain[hidden],#transit[hidden]{display:none}
+.tr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}
+.tr .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tr h3{margin:0;font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.tr .pr{font:700 24px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
+.tr .pr small{font-size:15px;color:var(--mut)}
+.tr .steps{margin:8px 0 0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+.saved{list-style:none;padding:0;margin:10px 0 0}
+.saved li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.saved li .ic{font-size:20px}
+.saved li small{display:block;color:var(--mut);font-size:12px}
+.sugg .act b{color:var(--g)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:grid;place-items:end center;padding:12px}
+.dlg[hidden]{display:none}
+.dlgcard{width:100%;max-width:528px;background:var(--bg);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.4);max-height:92vh;overflow:auto}
+.dlgcard h3{margin:0 0 8px;font:700 24px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.dlgcard input[type=text],.dlgcard #dlgName{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif;min-height:46px;margin-top:4px}
+.kinds{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 4px}
+.kinds label{display:flex;gap:6px;align-items:center;min-height:36px}
+.pinwrap{position:relative;height:min(52vh,380px);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#pinMap{position:absolute;inset:0}
+.pinmark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-26px 0 0 -13px;border-radius:50% 50% 50% 0;background:#c0392b;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:500;pointer-events:none}
+.pinmark::after{content:"";position:absolute;left:8px;top:8px;width:10px;height:10px;border-radius:50%;background:#fff}
+</style>
 <section id="results" hidden>
   <div class="mapbox" id="mapbox" hidden><div id="map"></div></div>
   <div class="sheet">
   <div class="sum"><h2 id="routeTitle">Your trip</h2><span class="small" id="routeMeta"></span></div>
   <div class="best" id="best"></div>
+  <p class="best" id="rain" hidden style="background:#e8f1fb;color:#123a63;font-weight:500"></p>
   <p class="best" id="autoNote" hidden style="background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500"></p>
   <div class="bars" id="bars"></div>
   <div class="legend"><span><i style="background:var(--ink)"></i>Normal fare</span><span><i style="background:repeating-linear-gradient(45deg,#ffc72c 0 6px,transparent 6px 10px)"></i>Busiest times</span></div>
+  <div id="transit" hidden></div>
+  <div class="acts"><button type="button" class="wa" id="shareWa">Share on WhatsApp</button><button type="button" id="savePick">☆ Save pickup</button><button type="button" id="saveDrop">☆ Save drop</button></div>
   </div>
 </section>
 
@@ -256,6 +290,12 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 .stat b{white-space:nowrap}
 </style>
 <section>
+  <h2>Saved places</h2>
+  <ul class="saved" id="savedList"></ul>
+  <div class="acts"><button type="button" id="addPin">📍 Pick a spot on the map</button><button type="button" id="addHere">＋ Save my current location</button></div>
+</section>
+
+<section>
   <h2>Your fares</h2>
   <p class="small" style="margin:0">Add what you actually paid. Safar learns which app is usually cheaper for you. Saved only on this phone.</p>
   <form class="log" id="logForm">
@@ -282,6 +322,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
   <div id="offers"></div>
 </section>
 
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true"><div class="dlgcard"></div></div>
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
   <p id="rateNote">Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
@@ -292,6 +333,133 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
+// ----- Languages: English, Hindi, Marathi. Keys are the English text. Brand and ride names stay in English. -----
+const I18N = {
+hi: {
+'All your rides in one place. Right fare, right time, right place.': 'सारी राइड्स एक जगह। सही किराया, सही समय, सही जगह।',
+'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 'Bengaluru': 'बेंगलुरु',
+'When': 'कब', 'Leaving now': 'अभी निकलना है', 'Morning peak (8–11am)': 'सुबह की भीड़ (8–11 बजे)', 'Evening peak (5–9pm)': 'शाम की भीड़ (5–9 बजे)',
+'Off-peak daytime': 'दिन में, कम भीड़', 'Night (12–5am)': 'रात (12–5 बजे)', 'Distance (km) – optional': 'दूरी (किमी) – ज़रूरी नहीं', 'Auto': 'ऑटो',
+'⇅ Swap': '⇅ अदला-बदली', 'Compare fares': 'किराया तुलना करें', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
+'Use my current location': 'मेरी अभी की लोकेशन', 'Tap ⌖ to use your current location, or pick any area in {city}.': 'अपनी अभी की लोकेशन के लिए ⌖ दबाएँ, या {city} का कोई भी इलाका चुनें।',
+'Pickup, e.g. {x}': 'पिकअप, जैसे {x}', 'Drop, e.g. {x}': 'ड्रॉप, जैसे {x}',
+'All rides, cheapest first': 'सारी राइड्स, सबसे सस्ती पहले',
+'Estimates are tuned with real Uber, Ola and Rapido prices. Uber and Ola open with your trip filled in, so just pick the ride type. For Rapido, your drop is copied for you to paste.': 'अंदाज़े असली Uber, Ola और Rapido किरायों से मिलाए गए हैं। Uber और Ola आपकी ट्रिप भरकर खुलते हैं, बस राइड चुनें। Rapido के लिए ड्रॉप कॉपी हो जाता है, वहाँ पेस्ट करें।',
+'Your fares': 'आपके किराये', 'Add what you actually paid. Safar learns which app is usually cheaper for you. Saved only on this phone.': 'आपने असल में कितना दिया, वह जोड़ें। Safar सीखता है कि आपके लिए कौन-सा ऐप अक्सर सस्ता है। सिर्फ़ इसी फ़ोन में सेव होता है।',
+'Ride you took': 'आपने कौन-सी राइड ली', 'Paid (₹)': 'दिए (₹)', 'Compare a trip first, so the ride is matched to its distance.': 'पहले एक ट्रिप की तुलना करें, ताकि दूरी के हिसाब से मिलान हो।', 'Save fare': 'किराया सेव करें',
+'Offers': 'ऑफ़र', 'Tap a code to copy it, then apply it in that app.': 'कोड दबाकर कॉपी करें, फिर उस ऐप में लगाएँ।',
+'Normal fare': 'सामान्य किराया', 'Busiest times': 'सबसे ज़्यादा भीड़ में',
+'Bike & scooty': 'बाइक और स्कूटी', 'Cab (mini / economy)': 'कैब (मिनी / इकॉनमी)', 'Sedan & premium': 'सेडान और प्रीमियम', 'SUV, XL & more': 'SUV, XL और बड़ी गाड़ियाँ',
+'Rentals (hourly packages)': 'रेंटल (घंटे के पैकेज)', 'Cheapest': 'सबसे सस्ता', 'Cheapest:': 'सबसे सस्ता:',
+'Up to {x} at the busiest times': 'भीड़ के समय {x} तक', 'Fixed meter fare': 'मीटर का तय किराया', 'Fixed meter fare, midnight rate': 'मीटर का तय किराया, रात का रेट',
+'{km} km · {src} · cab ~{c} min, bike ~{b} min': '{km} किमी · {src} · कैब ~{c} मिनट, बाइक ~{b} मिनट',
+'road route': 'सड़क का रास्ता', 'estimated distance': 'अनुमानित दूरी', 'your distance': 'आपकी दी हुई दूरी',
+'Morning rush: prices are based on real morning fares, which can include surge.': 'सुबह की भीड़: दाम असली सुबह के किरायों पर आधारित हैं, जिनमें सर्ज शामिल हो सकता है।',
+'Evening rush: Uber often adds surge ("Higher fares"), sometimes double Ola or Rapido. Check them first.': 'शाम की भीड़: Uber अक्सर सर्ज लगाता है, कभी Ola या Rapido से दोगुना। पहले उन्हें देखें।',
+'{city} prices are early estimates from the official rate card. Real {city} screenshots will sharpen them.': '{city} के दाम सरकारी रेट कार्ड से शुरुआती अंदाज़े हैं। असली स्क्रीनशॉट से ये और सटीक होंगे।',
+'🛺 No autos on this trip. ': '🛺 इस ट्रिप पर ऑटो नहीं। ',
+'Autos aren\'t allowed south of Bandra and Sion, so this trip needs a taxi, cab or bike.': 'बांद्रा और सायन के दक्षिण में ऑटो नहीं चलते, इसलिए टैक्सी, कैब या बाइक लें।',
+'Autos can\'t cross city limits. You\'d have to change autos at the border, so take a cab or bike.': 'ऑटो शहर की सीमा पार नहीं करते। बॉर्डर पर ऑटो बदलना पड़ेगा, इसलिए कैब या बाइक लें।',
+'🛺 Autos here are {z} autos; their fares can differ slightly from Mumbai rates.': '🛺 यहाँ {z} के ऑटो चलते हैं; किराया मुंबई से थोड़ा अलग हो सकता है।',
+'Hail on the street, pay by meter': 'सड़क पर रोकें, मीटर से पैसे दें', 'Rough estimate, prices seen were mixed': 'मोटा अंदाज़ा, दाम अलग-अलग दिखे', 'Meter fare': 'मीटर किराया', 'Meter fare + small booking fee': 'मीटर किराया + थोड़ी बुकिंग फ़ीस',
+'You usually pay about the estimate ({n} rides)': 'आप अक्सर लगभग अंदाज़े जितना देते हैं ({n} राइड)', 'You usually pay {p}% less ({n} rides)': 'आप अक्सर {p}% कम देते हैं ({n} राइड)', 'You usually pay {p}% more ({n} rides)': 'आप अक्सर {p}% ज़्यादा देते हैं ({n} राइड)',
+'Pick both places from the list, or type the distance in km.': 'दोनों जगह लिस्ट से चुनें, या दूरी किमी में लिखें।', 'Pickup and drop are the same place.': 'पिकअप और ड्रॉप एक ही जगह है।', 'Working out the route…': 'रास्ता निकाल रहे हैं…',
+'Finding your location…': 'आपकी लोकेशन ढूँढ रहे हैं…', 'Using your current location. You can still type another area.': 'आपकी अभी की लोकेशन ली गई है। आप दूसरा इलाका भी लिख सकते हैं।',
+'Saved places': 'सेव की हुई जगहें', 'Home': 'घर', 'Work': 'ऑफ़िस', 'Other': 'दूसरी', 'Saved place': 'सेव की हुई जगह', 'Recent': 'हाल की', 'Recent places': 'हाल की जगहें',
+'📍 Pick a spot on the map': '📍 मैप पर जगह चुनें', '＋ Save my current location': '＋ अभी की लोकेशन सेव करें', '☆ Save pickup': '☆ पिकअप सेव करें', '☆ Save drop': '☆ ड्रॉप सेव करें',
+'Save this place': 'यह जगह सेव करें', 'Name': 'नाम', 'e.g. Home, Vasant Sarita, Office': 'जैसे घर, वसंत सरिता, ऑफ़िस', 'Save': 'सेव करें', 'Cancel': 'रद्द करें', 'Remove': 'हटाएँ',
+'Move the map so the pin is on the right spot.': 'मैप खिसकाएँ ताकि पिन सही जगह पर हो।', 'Use this spot': 'यह जगह लें', 'Save it as a place too': 'इसे सेव भी करें',
+'No saved places yet. Save Home, Work or any building that isn\'t in the list.': 'अभी कोई जगह सेव नहीं। घर, ऑफ़िस या कोई भी बिल्डिंग सेव करें जो लिस्ट में नहीं है।',
+'Saved: {n}': 'सेव हुआ: {n}', 'Pinned spot near {n}': '{n} के पास चुनी जगह',
+'Share on WhatsApp': 'WhatsApp पर भेजें',
+'Train & Metro': 'ट्रेन और मेट्रो', 'Local train': 'लोकल ट्रेन', 'Metro': 'मेट्रो',
+'about {m} min': 'लगभग {m} मिनट', 'Walk {m} min to {s}': '{s} तक {m} मिनट पैदल', 'Auto or bike ~{r} to {s}': '{s} तक ऑटो या बाइक ~{r}',
+'then walk {m} min': 'फिर {m} मिनट पैदल', 'then auto or bike ~{r} ({k} km)': 'फिर ऑटो या बाइक ~{r} ({k} किमी)',
+'{line}: {a} → {b}, {n} stops': '{line}: {a} → {b}, {n} स्टॉप',
+'Ticket {f} (second class). AC local and first class cost more.': 'टिकट {f} (सेकंड क्लास)। AC लोकल और फ़र्स्ट क्लास महँगे हैं।', 'Ticket {f}.': 'टिकट {f}।',
+'Cheaper than any cab, but you\'ll change trains.': 'किसी भी कैब से सस्ता, पर ट्रेन बदलनी पड़ेगी।',
+'Namma Metro runs about 5 am to 11 pm.': 'नम्मा मेट्रो लगभग सुबह 5 से रात 11 बजे तक चलती है।',
+'Trains and Metro don\'t run at this hour.': 'इस समय ट्रेन और मेट्रो नहीं चलतीं।', 'Local trains stop from about 1 to 4 am; Metro runs about 6 am to 11 pm.': 'लोकल ट्रेन रात लगभग 1 से 4 बजे तक बंद रहती है; मेट्रो लगभग सुबह 6 से रात 11 बजे तक चलती है।',
+'No train or Metro is handy for this trip.': 'इस ट्रिप के लिए पास में ट्रेन या मेट्रो नहीं है।',
+'Times and fares are estimates. Check the station board before you travel.': 'समय और किराया अंदाज़ा है। जाने से पहले स्टेशन का बोर्ड देखें।',
+'🌧️ It\'s raining near your pickup. Uber, Ola and Rapido usually raise prices in rain and rides take longer to find. Meter autos and taxis don\'t surge.': '🌧️ आपके पिकअप के पास बारिश हो रही है। बारिश में Uber, Ola और Rapido अक्सर दाम बढ़ाते हैं और राइड मिलने में देर लगती है। मीटर ऑटो और टैक्सी में सर्ज नहीं होता।',
+'🌦️ Rain is likely in the next couple of hours. App prices often jump when it starts. Book early if you can.': '🌦️ अगले एक-दो घंटे में बारिश हो सकती है। बारिश शुरू होते ही ऐप के दाम बढ़ जाते हैं। हो सके तो जल्दी बुक करें।',
+'Cheapest: {x}': 'सबसे सस्ता: {x}', 'Leaving now': 'अभी निकलना है',
+'Estimates only. Check the app before you book.': 'सिर्फ़ अंदाज़ा। बुक करने से पहले ऐप में देख लें।'
+},
+mr: {
+'All your rides in one place. Right fare, right time, right place.': 'सगळ्या राइड्स एकाच ठिकाणी. योग्य भाडं, योग्य वेळ, योग्य ठिकाण.',
+'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 'Bengaluru': 'बेंगळुरू',
+'When': 'कधी', 'Leaving now': 'आत्ता निघायचंय', 'Morning peak (8–11am)': 'सकाळची गर्दी (8–11)', 'Evening peak (5–9pm)': 'संध्याकाळची गर्दी (5–9)',
+'Off-peak daytime': 'दिवसा, कमी गर्दी', 'Night (12–5am)': 'रात्री (12–5)', 'Distance (km) – optional': 'अंतर (किमी) – गरज नसल्यास सोडा', 'Auto': 'रिक्षा',
+'⇅ Swap': '⇅ अदलाबदल', 'Compare fares': 'भाडी तुलना करा', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
+'Use my current location': 'माझं आत्ताचं ठिकाण', 'Tap ⌖ to use your current location, or pick any area in {city}.': 'आत्ताच्या ठिकाणासाठी ⌖ दाबा, किंवा {city}मधला कोणताही भाग निवडा.',
+'Pickup, e.g. {x}': 'पिकअप, उदा. {x}', 'Drop, e.g. {x}': 'ड्रॉप, उदा. {x}',
+'All rides, cheapest first': 'सगळ्या राइड्स, सर्वात स्वस्त आधी',
+'Estimates are tuned with real Uber, Ola and Rapido prices. Uber and Ola open with your trip filled in, so just pick the ride type. For Rapido, your drop is copied for you to paste.': 'अंदाज खऱ्या Uber, Ola आणि Rapido भाड्यांवरून जुळवले आहेत. Uber आणि Ola तुमची ट्रिप भरून उघडतात, फक्त राइड निवडा. Rapido साठी ड्रॉप कॉपी होतो, तिथे पेस्ट करा.',
+'Your fares': 'तुमची भाडी', 'Add what you actually paid. Safar learns which app is usually cheaper for you. Saved only on this phone.': 'तुम्ही प्रत्यक्ष किती दिले ते लिहा. तुमच्यासाठी कोणतं ॲप सहसा स्वस्त आहे ते Safar शिकतं. फक्त याच फोनमध्ये सेव्ह होतं.',
+'Ride you took': 'तुम्ही घेतलेली राइड', 'Paid (₹)': 'दिले (₹)', 'Compare a trip first, so the ride is matched to its distance.': 'आधी एक ट्रिप तुलना करा, म्हणजे अंतराप्रमाणे जुळवता येईल.', 'Save fare': 'भाडं सेव्ह करा',
+'Offers': 'ऑफर्स', 'Tap a code to copy it, then apply it in that app.': 'कोड दाबून कॉपी करा, मग त्या ॲपमध्ये वापरा.',
+'Normal fare': 'नेहमीचं भाडं', 'Busiest times': 'सर्वात जास्त गर्दीत',
+'Bike & scooty': 'बाइक आणि स्कूटी', 'Cab (mini / economy)': 'कॅब (मिनी / इकॉनॉमी)', 'Sedan & premium': 'सेडान आणि प्रीमियम', 'SUV, XL & more': 'SUV, XL आणि मोठ्या गाड्या',
+'Rentals (hourly packages)': 'भाड्याने (तासाचे पॅकेज)', 'Cheapest': 'सर्वात स्वस्त', 'Cheapest:': 'सर्वात स्वस्त:',
+'Up to {x} at the busiest times': 'गर्दीच्या वेळी {x} पर्यंत', 'Fixed meter fare': 'मीटरचं ठरलेलं भाडं', 'Fixed meter fare, midnight rate': 'मीटरचं ठरलेलं भाडं, रात्रीचा दर',
+'{km} km · {src} · cab ~{c} min, bike ~{b} min': '{km} किमी · {src} · कॅब ~{c} मिनिटं, बाइक ~{b} मिनिटं',
+'road route': 'रस्त्याचा मार्ग', 'estimated distance': 'अंदाजे अंतर', 'your distance': 'तुम्ही दिलेलं अंतर',
+'Morning rush: prices are based on real morning fares, which can include surge.': 'सकाळची गर्दी: दर खऱ्या सकाळच्या भाड्यांवर आधारित आहेत, त्यात सर्ज असू शकतो.',
+'Evening rush: Uber often adds surge ("Higher fares"), sometimes double Ola or Rapido. Check them first.': 'संध्याकाळची गर्दी: Uber अनेकदा सर्ज लावतं, कधी Ola किंवा Rapido च्या दुप्पट. आधी ते पाहा.',
+'{city} prices are early estimates from the official rate card. Real {city} screenshots will sharpen them.': '{city}चे दर सरकारी दरपत्रकावरून सुरुवातीचे अंदाज आहेत. खऱ्या स्क्रीनशॉटने ते अचूक होतील.',
+'🛺 No autos on this trip. ': '🛺 या ट्रिपला रिक्षा नाही. ',
+'Autos aren\'t allowed south of Bandra and Sion, so this trip needs a taxi, cab or bike.': 'वांद्रे आणि सायनच्या दक्षिणेला रिक्षा चालत नाहीत, म्हणून टॅक्सी, कॅब किंवा बाइक घ्या.',
+'Autos can\'t cross city limits. You\'d have to change autos at the border, so take a cab or bike.': 'रिक्षा शहराची हद्द ओलांडत नाहीत. हद्दीवर रिक्षा बदलावी लागेल, म्हणून कॅब किंवा बाइक घ्या.',
+'🛺 Autos here are {z} autos; their fares can differ slightly from Mumbai rates.': '🛺 इथे {z}च्या रिक्षा चालतात; भाडं मुंबईपेक्षा थोडं वेगळं असू शकतं.',
+'Hail on the street, pay by meter': 'रस्त्यावर थांबवा, मीटरप्रमाणे पैसे द्या', 'Rough estimate, prices seen were mixed': 'ढोबळ अंदाज, दर वेगवेगळे दिसले', 'Meter fare': 'मीटर भाडं', 'Meter fare + small booking fee': 'मीटर भाडं + थोडी बुकिंग फी',
+'You usually pay about the estimate ({n} rides)': 'तुम्ही सहसा अंदाजाइतकेच देता ({n} राइड)', 'You usually pay {p}% less ({n} rides)': 'तुम्ही सहसा {p}% कमी देता ({n} राइड)', 'You usually pay {p}% more ({n} rides)': 'तुम्ही सहसा {p}% जास्त देता ({n} राइड)',
+'Pick both places from the list, or type the distance in km.': 'दोन्ही ठिकाणं यादीतून निवडा, किंवा अंतर किमीमध्ये लिहा.', 'Pickup and drop are the same place.': 'पिकअप आणि ड्रॉप एकच ठिकाण आहे.', 'Working out the route…': 'मार्ग शोधत आहोत…',
+'Finding your location…': 'तुमचं ठिकाण शोधत आहोत…', 'Using your current location. You can still type another area.': 'तुमचं आत्ताचं ठिकाण घेतलं आहे. तुम्ही दुसरा भागही लिहू शकता.',
+'Saved places': 'सेव्ह केलेली ठिकाणं', 'Home': 'घर', 'Work': 'ऑफिस', 'Other': 'इतर', 'Saved place': 'सेव्ह केलेलं ठिकाण', 'Recent': 'अलीकडचं', 'Recent places': 'अलीकडची ठिकाणं',
+'📍 Pick a spot on the map': '📍 नकाशावर ठिकाण निवडा', '＋ Save my current location': '＋ आत्ताचं ठिकाण सेव्ह करा', '☆ Save pickup': '☆ पिकअप सेव्ह करा', '☆ Save drop': '☆ ड्रॉप सेव्ह करा',
+'Save this place': 'हे ठिकाण सेव्ह करा', 'Name': 'नाव', 'e.g. Home, Vasant Sarita, Office': 'उदा. घर, वसंत सरिता, ऑफिस', 'Save': 'सेव्ह करा', 'Cancel': 'रद्द करा', 'Remove': 'काढा',
+'Move the map so the pin is on the right spot.': 'पिन योग्य ठिकाणी येईपर्यंत नकाशा सरकवा.', 'Use this spot': 'हे ठिकाण घ्या', 'Save it as a place too': 'हे ठिकाण सेव्हही करा',
+'No saved places yet. Save Home, Work or any building that isn\'t in the list.': 'अजून कोणतंही ठिकाण सेव्ह नाही. घर, ऑफिस किंवा यादीत नसलेली कोणतीही इमारत सेव्ह करा.',
+'Saved: {n}': 'सेव्ह झालं: {n}', 'Pinned spot near {n}': '{n} जवळ निवडलेलं ठिकाण',
+'Share on WhatsApp': 'WhatsApp वर पाठवा',
+'Train & Metro': 'ट्रेन आणि मेट्रो', 'Local train': 'लोकल ट्रेन', 'Metro': 'मेट्रो',
+'about {m} min': 'साधारण {m} मिनिटं', 'Walk {m} min to {s}': '{s} पर्यंत {m} मिनिटं चालत', 'Auto or bike ~{r} to {s}': '{s} पर्यंत रिक्षा किंवा बाइक ~{r}',
+'then walk {m} min': 'मग {m} मिनिटं चालत', 'then auto or bike ~{r} ({k} km)': 'मग रिक्षा किंवा बाइक ~{r} ({k} किमी)',
+'{line}: {a} → {b}, {n} stops': '{line}: {a} → {b}, {n} थांबे',
+'Ticket {f} (second class). AC local and first class cost more.': 'तिकीट {f} (सेकंड क्लास). AC लोकल आणि फर्स्ट क्लास महाग आहेत.', 'Ticket {f}.': 'तिकीट {f}.',
+'Namma Metro runs about 5 am to 11 pm.': 'नम्मा मेट्रो साधारण सकाळी 5 ते रात्री 11 चालते.',
+'Trains and Metro don\'t run at this hour.': 'या वेळी ट्रेन आणि मेट्रो चालत नाहीत.', 'Local trains stop from about 1 to 4 am; Metro runs about 6 am to 11 pm.': 'लोकल रात्री साधारण 1 ते 4 बंद असते; मेट्रो साधारण सकाळी 6 ते रात्री 11 चालते.',
+'No train or Metro is handy for this trip.': 'या ट्रिपसाठी जवळ ट्रेन किंवा मेट्रो नाही.',
+'Times and fares are estimates. Check the station board before you travel.': 'वेळ आणि भाडं अंदाजे आहे. प्रवासाआधी स्टेशनचा बोर्ड पाहा.',
+'🌧️ It\'s raining near your pickup. Uber, Ola and Rapido usually raise prices in rain and rides take longer to find. Meter autos and taxis don\'t surge.': '🌧️ तुमच्या पिकअपजवळ पाऊस पडतोय. पावसात Uber, Ola आणि Rapido सहसा दर वाढवतात आणि राइड मिळायला वेळ लागतो. मीटर रिक्षा आणि टॅक्सीला सर्ज नसतो.',
+'🌦️ Rain is likely in the next couple of hours. App prices often jump when it starts. Book early if you can.': '🌦️ पुढच्या एक-दोन तासांत पाऊस येऊ शकतो. पाऊस सुरू झाला की ॲपचे दर वाढतात. जमल्यास लवकर बुक करा.',
+'Cheapest: {x}': 'सर्वात स्वस्त: {x}',
+'Estimates only. Check the app before you book.': 'फक्त अंदाज. बुक करण्याआधी ॲपमध्ये पाहा.'
+}};
+let LANG = 'en';
+try{ LANG = localStorage.getItem('safar.lang') || 'en'; }catch(e){}
+function t(s, v){
+  let out = (LANG !== 'en' && I18N[LANG] && I18N[LANG][s]) || s;
+  if (v) for (const k in v) out = out.split('{' + k + '}').join(v[k]);
+  return out;
+}
+function cityName(c){ return t(c.name); }
+// Swap static page text (text nodes, placeholders, labels) to the chosen language; English originals are kept on each node.
+function applyStatic(root){
+  const dict = I18N[LANG] || {};
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentElement && !/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) && n.parentElement.closest('[data-i18n-skip]') === null ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  list.forEach(n => { if (n.__en === undefined){ if (!n.nodeValue.trim()) return; n.__en = n.nodeValue; }
+    const k = n.__en.trim(), tr = dict[k];
+    n.nodeValue = tr ? n.__en.replace(k, tr) : n.__en; });
+  root.querySelectorAll('[aria-label],[title]').forEach(el => ['aria-label', 'title'].forEach(a => { if (!el.hasAttribute(a)) return;
+    const key = 'en_' + a.replace('-', '_'); if (el.dataset[key] === undefined) el.dataset[key] = el.getAttribute(a);
+    el.setAttribute(a, dict[el.dataset[key]] || el.dataset[key]); }));
+  document.documentElement.lang = LANG === 'en' ? 'en-IN' : LANG;
+}
+
 // ===== Settings you can update =====
 // Government rate cards. min = fare for the first minKm.
 const MUM_RATES = {
@@ -832,41 +1000,46 @@ function render(){
   const bars = [];
   groups.forEach(g => {
     const apps = all.filter(r => r.g === g.id && !r.meter).sort((x, y) => x.normal - y.normal);
-    if (apps[0]) bars.push(Object.assign({label: g.name + ': ' + rideName(apps[0])}, apps[0]));
+    if (apps[0]) bars.push(Object.assign({label: t(g.name) + ': ' + rideName(apps[0])}, apps[0]));
     all.filter(r => r.g === g.id && r.meter).forEach(m => bars.push(Object.assign({label: m.name}, m)));
   });
   const max = Math.max(...bars.map(o => o.peak));
   const mins = sp => Math.round(km / sp * 60);
   const sp = per === 'am' || per === 'pm' ? 15 : per === 'night' ? 30 : 22;
   $('routeTitle').textContent = (a ? a[0] : 'Pickup') + ' → ' + (b ? b[0] : 'Drop');
-  $('routeMeta').textContent = km.toFixed(1) + ' km · ' + src + ' · cab ~' + mins(sp) + ' min, bike ~' + mins(sp * 1.35) + ' min';
-  $('best').innerHTML = 'Cheapest: ' + esc(rideName(win)) + ' <b>' + rs(win.normal) + '</b>' +
-    (per === 'am' ? '<div class="small" style="color:inherit;font-weight:500">Morning rush: prices are based on real morning fares, which can include surge.</div>' : '') +
-    (per === 'pm' && CITY.id === 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">Evening rush: Uber often adds surge ("Higher fares"), sometimes double Ola or Rapido. Check them first.</div>' : '') +
-    (CITY.id !== 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(CITY.name) + ' prices are early estimates from the official rate card. Real ' + esc(CITY.name) + ' screenshots will sharpen them.</div>' : '');
+  $('routeMeta').textContent = t('{km} km · {src} · cab ~{c} min, bike ~{b} min', {km: km.toFixed(1), src: t(src), c: mins(sp), b: mins(sp * 1.35)});
+  $('best').innerHTML = esc(t('Cheapest:')) + ' ' + esc(rideName(win)) + ' <b>' + rs(win.normal) + '</b>' +
+    (per === 'am' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(t('Morning rush: prices are based on real morning fares, which can include surge.')) + '</div>' : '') +
+    (per === 'pm' && CITY.id === 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(t('Evening rush: Uber often adds surge ("Higher fares"), sometimes double Ola or Rapido. Check them first.')) + '</div>' : '') +
+    (CITY.id !== 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(t('{city} prices are early estimates from the official rate card. Real {city} screenshots will sharpen them.', {city: cityName(CITY)})) + '</div>' : '');
+  trip.shown = {top: bars.filter(o => !o.meter).slice(0, 5), win: rideName(win) + ' ' + rs(win.normal)};
   $('bars').innerHTML = bars.map(o =>
     '<div class="bar' + (o.id === win.id ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
     '<div class="track"><i class="pk" style="width:' + (o.peak / max * 100).toFixed(1) + '%"></i><i class="nm" style="width:' + (o.normal / max * 100).toFixed(1) + '%"></i></div>' +
-    (o.peak > o.normal + 1 ? '<div class="peak">Up to ' + rs(o.peak) + ' at the busiest times</div>' : '<div class="peak">Fixed meter fare' + (per === 'night' ? ', midnight rate' : '') + '</div>') + '</div>').join('');
+    (o.peak > o.normal + 1 ? '<div class="peak">' + esc(t('Up to {x} at the busiest times', {x: rs(o.peak)})) + '</div>' : '<div class="peak">' + esc(t(per === 'night' ? 'Fixed meter fare, midnight rate' : 'Fixed meter fare')) + '</div>') + '</div>').join('');
   $('autoNote').hidden = rule.ok && !rule.other;
-  $('autoNote').textContent = !rule.ok ? '🛺 No autos on this trip. ' + rule.why : rule.other ? '🛺 Autos here are ' + rule.other + ' autos; their fares can differ slightly from Mumbai rates.' : '';
+  $('autoNote').textContent = !rule.ok ? t('🛺 No autos on this trip. ') + (LANG === 'en' ? rule.why : t(/city limits/.test(rule.why) ? 'Autos can\'t cross city limits. You\'d have to change autos at the border, so take a cab or bike.' : rule.why)) : rule.other ? t('🛺 Autos here are {z} autos; their fares can differ slightly from Mumbai rates.', {z: rule.other}) : '';
   const drop = b ? b[0].replace(/^Current location \(near (.*)\)$/, '$1') : '';
   const row = r => { const p = personal(r.id);
-    const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">You usually pay ' + (p.pct === 0 ? 'about the estimate' : Math.abs(p.pct) + '% ' + (p.pct < 0 ? 'less' : 'more')) + ' (' + p.n + ' ride' + (p.n > 1 ? 's' : '') + ')</div>'
-      : r.meter ? '<div class="hint">Hail on the street, pay by meter</div>' : r.rough ? '<div class="hint">Rough estimate, prices seen were mixed</div>' : r.meterLike ? '<div class="hint">Meter fare' + (r.add ? ' + small booking fee' : '') + '</div>' : '';
+    const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">' + esc(p.pct === 0 ? t('You usually pay about the estimate ({n} rides)', {n: p.n}) : t(p.pct < 0 ? 'You usually pay {p}% less ({n} rides)' : 'You usually pay {p}% more ({n} rides)', {p: Math.abs(p.pct), n: p.n})).replace('(1 rides)', '(1 ride)') + '</div>'
+      : r.meter ? '<div class="hint">' + esc(t('Hail on the street, pay by meter')) + '</div>' : r.rough ? '<div class="hint">' + esc(t('Rough estimate, prices seen were mixed')) + '</div>' : r.meterLike ? '<div class="hint">' + esc(t(r.add ? 'Meter fare + small booking fee' : 'Meter fare')) + '</div>' : '';
     const btn = r.meter ? '<span></span>' : '<a href="' + esc(bookLink(r.app, a, b, r.g)) + '" target="_blank" rel="noopener"' + ((r.app === 'rapido' || r.app === 'namma') && b ? ' data-copy="' + esc(drop) + '"' : '') + '>' + esc(APPS[r.app].name) + ' ↗</a>';
-    return '<div class="app r3"><div><span class="at ' + r.app + '">' + esc(r.app === 'street' ? 'METER' : APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' + (r.id === win.id ? '<span class="cheap">Cheapest</span>' : '') + hint + '</div>' +
+    return '<div class="app r3"><div><span class="at ' + r.app + '">' + esc(r.app === 'street' ? 'METER' : APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' + (r.id === win.id ? '<span class="cheap">' + esc(t('Cheapest')) + '</span>' : '') + hint + '</div>' +
       '<span class="pr">' + rs(r.normal) + '</span>' + btn + '</div>'; };
   $('modes').innerHTML = groups.map(g => {
     const list = all.filter(r => r.g === g.id).sort((x, y) => x.normal - y.normal);
-    return '<div class="mode"><h3>' + esc(g.name) + '</h3><div class="apps">' + list.map(row).join('') + '</div></div>';
+    return '<div class="mode"><h3>' + esc(t(g.name)) + '</h3><div class="apps">' + list.map(row).join('') + '</div></div>';
   }).join('') + (CITY.id !== 'mumbai' ? '' :
-    '<details class="mode"><summary>Rentals (hourly packages)</summary><div class="apps">' + RENTALS.map(r =>
+    '<details class="mode"><summary>' + esc(t('Rentals (hourly packages)')) + '</summary><div class="apps">' + RENTALS.map(r =>
       '<div class="app"><div><span class="at ' + r.app + '">' + esc(APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' +
       r.pkgs.map(k => '<div class="hint">' + esc(k[0]) + ': <b>' + esc(k[1]) + '</b></div>').join('') + '</div>' +
       '<a href="' + esc(bookLink(r.app, null, null)) + '" target="_blank" rel="noopener">' + esc(APPS[r.app].name) + ' ↗</a></div>').join('') + '</div></details>');
   $('results').hidden = false; $('modesSec').hidden = false;
   drawMap(a, b, trip.line);
+  $('savePick').hidden = !a; $('saveDrop').hidden = !b;
+  renderTransit();
+  const rn = $('rain'); rn.hidden = true;
+  if ($('when').value === 'now' && a){ const me = trip; rainNote(a).then(txt => { if (me === trip && txt){ rn.textContent = txt; rn.hidden = false; } }); }
   $('logRoute').textContent = 'Logging for: ' + $('routeTitle').textContent + ' (' + km.toFixed(1) + ' km)';
   store.set('chalokitna.last', {city: CITY.id, from: $('from').value, to: $('to').value, when: $('when').value});
 }
@@ -874,11 +1047,11 @@ function render(){
 $('tripForm').addEventListener('submit', async e => {
   e.preventDefault(); $('err').textContent = '';
   const a = find($('from').value), b = find($('to').value), manual = parseFloat($('km').value);
-  if (!(manual > 0) && (!a || !b)){ $('err').textContent = 'Pick both places from the list, or type the distance in km.'; return; }
-  if (a && b && a === b && !(manual > 0)){ $('err').textContent = 'Pickup and drop are the same place.'; return; }
+  if (!(manual > 0) && (!a || !b)){ $('err').textContent = t('Pick both places from the list, or type the distance in km.'); return; }
+  if (a && b && a === b && !(manual > 0)){ $('err').textContent = t('Pickup and drop are the same place.'); return; }
   let km, src, line = null;
   if (manual > 0){ km = Math.min(80, Math.max(0.5, manual)); src = 'your distance'; }
-  else { $('err').textContent = 'Working out the route…'; const r = await roadKm(a, b); km = r.km; src = r.src; line = r.line; $('err').textContent = ''; }
+  else { $('err').textContent = t('Working out the route…'); const r = await roadKm(a, b); km = r.km; src = r.src; line = r.line; $('err').textContent = ''; }
   trip = {a, b, km, src, line, per: period($('when').value === 'peak' ? 'am' : $('when').value)};
   render();
   $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -887,7 +1060,7 @@ function nearest(lat, lng){ let best = null, d = 1e9; PLACES.forEach(p => { cons
 function useGps(quiet){
   const note = $('gpsNote');
   if (!navigator.geolocation){ if (!quiet) note.textContent = 'Location isn\'t available on this device. Pick your area from the list.'; return; }
-  if (!quiet) note.textContent = 'Finding your location…';
+  if (!quiet) note.textContent = t('Finding your location…');
   navigator.geolocation.getCurrentPosition(pos => {
     const {latitude: la, longitude: lo, accuracy} = pos.coords;
     const nc = Object.values(CITIES).map(c => [c, hav(['', la, lo], ['', c.center[0], c.center[1]])]).sort((x, y) => x[1] - y[1])[0];
@@ -900,7 +1073,7 @@ function useGps(quiet){
     const n = nearest(la, lo);
     here = ['Current location (near ' + n.p[0] + ')', +la.toFixed(5), +lo.toFixed(5)];
     $('from').value = here[0];
-    note.textContent = 'Using your current location' + (accuracy > 300 ? ' (approximate, about ' + Math.round(accuracy) + ' m)' : '') + '. You can still type another area.';
+    note.textContent = accuracy > 300 ? 'Using your current location (approximate, about ' + Math.round(accuracy) + ' m). You can still type another area.' : t('Using your current location. You can still type another area.');
   }, err => { if (!quiet) note.textContent = err.code === 1 ? 'Location permission was denied. Allow it in your phone settings, or pick your area from the list.' : 'Couldn\'t get your location right now. Pick your area from the list.'; },
   {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 }
@@ -968,16 +1141,17 @@ function bindSearch(input, box){
     items = list;
     if (!list.length){ close(); return; }
     box.innerHTML = (head ? '<div class="hd">' + esc(head) + '</div>' : '') + list.map((it, i) =>
-      '<button type="button" role="option" data-i="' + i + '"><span class="ic">' + it.ic + '</span><span><b>' + esc(it.name) + '</b><small>' + esc(it.sub) + '</small></span></button>').join('');
+      '<button type="button" role="option" data-i="' + i + '"' + (it.act ? ' class="act"' : '') + '><span class="ic">' + it.ic + '</span><span><b>' + esc(it.name) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span></button>').join('');
     box.hidden = false; input.setAttribute('aria-expanded', 'true');
   };
   const local = q => {
     q = q.toLowerCase();
     const near = PLACES.filter(p => p[0].toLowerCase().includes(q)).sort((x, y) => x[0].toLowerCase().indexOf(q) - y[0].toLowerCase().indexOf(q)).slice(0, 4)
-      .map(p => ({ic: /Station|Terminus/.test(p[0]) ? '🚉' : /Airport/.test(p[0]) ? '✈️' : '📍', name: p[0], sub: CITY.name + ' · area', place: p}));
-    const recent = [...picked.values()].filter(p => p[0].toLowerCase().includes(q) && hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 3)
-      .map(p => ({ic: '🕘', name: p[0], sub: 'Recent', place: p}));
-    const out = recent.concat(near), seen = new Set(out.map(i => i.name.toLowerCase()));
+      .map(p => ({ic: /Station|Terminus/.test(p[0]) ? '🚉' : /Airport/.test(p[0]) ? '✈️' : '📍', name: p[0], sub: cityName(CITY), place: p}));
+    const sv = savedMatches(q), svn = new Set(sv.map(x => x.name));
+    const recent = [...picked.values()].filter(p => !svn.has(p[0]) && p[0].toLowerCase().includes(q) && hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 3)
+      .map(p => ({ic: '🕘', name: p[0], sub: t('Recent'), place: p}));
+    const out = sv.concat(recent, near.filter(n => !svn.has(n.name))), seen = new Set(out.map(i => i.name.toLowerCase()));
     for (const it of poiSearch(q, 12 - out.length)) if (!seen.has(it.name.toLowerCase())){ seen.add(it.name.toLowerCase()); out.push(it); }
     return out.slice(0, 12);
   };
@@ -1003,17 +1177,20 @@ function bindSearch(input, box){
   }
   input.addEventListener('input', () => {
     const q = input.value.trim(); seq++; clearTimeout(timer);
+    if (!q){ menu(); return; }
     if (q.length < 2){ close(); return; }
     const loc = local(q); draw(loc, '');
-    if (!POI[CITY.id]) loadPOI(CITY.id).then(() => { if (input.value.trim() === q && document.activeElement === input) draw(local(q), ''); });
+    if (!POI[CITY.id]) loadPOI(CITY.id).then(() => { if (!box.hidden && input.value.trim() === q && document.activeElement === input) draw(local(q), ''); });
     if (q.length >= 3 && loc.length < 4){ const my = seq; timer = setTimeout(() => online(q, my), 350); }
   });
-  input.addEventListener('focus', () => {
-    loadPOI(CITY.id);
-    if (input.value.trim()) return;
-    const rec = store.get('safar.recentPlaces', []).filter(p => hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 5);
-    if (rec.length) draw(rec.map(p => ({ic: '🕘', name: p[0], sub: 'Recent', place: p})), 'Recent places');
-  });
+  const menu = () => {
+    const sv = savedMatches(''), svn = new Set(sv.map(x => x.name));
+    const rec = store.get('safar.recentPlaces', []).filter(p => !svn.has(p[0]) && hav(p, ['', CITY.center[0], CITY.center[1]]) < 80).slice(0, 4)
+      .map(p => ({ic: '🕘', name: p[0], sub: t('Recent'), place: p}));
+    const acts = [{ic: '📍', name: t('📍 Pick a spot on the map').replace(/^📍\s*/, ''), sub: '', act: 'pin'}, {ic: '＋', name: t('＋ Save my current location').replace(/^＋\s*/, ''), sub: '', act: 'here'}];
+    draw(sv.concat(rec, acts), sv.length ? t('Saved places') : rec.length ? t('Recent places') : '');
+  };
+  input.addEventListener('focus', () => { loadPOI(CITY.id); if (!input.value.trim()) menu(); });
   input.addEventListener('keydown', e => {
     if (box.hidden) return;
     const bs = box.querySelectorAll('button');
@@ -1023,19 +1200,26 @@ function bindSearch(input, box){
   });
   box.addEventListener('mousedown', e => e.preventDefault());
   box.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return;
-    const it = items[+b.dataset.i]; input.value = it.place[0]; remember(it.place); close(); });
+    const it = items[+b.dataset.i]; close();
+    if (it.act === 'pin'){ input.blur(); pickOnMap(input); return; }
+    if (it.act === 'here'){ input.blur(); saveCurrentLocation(input); return; }
+    input.value = it.place[0]; remember(it.place); });
   input.addEventListener('blur', () => setTimeout(close, 150));
 }
 bindSearch($('from'), $('sug-from')); bindSearch($('to'), $('sug-to'));
 
+function cityTexts(){
+  $('from').placeholder = t('Pickup, e.g. {x}', {x: CITY.eg[0]}); $('to').placeholder = t('Drop, e.g. {x}', {x: CITY.eg[1]});
+  if (!here) $('gpsNote').textContent = t('Tap ⌖ to use your current location, or pick any area in {city}.', {city: cityName(CITY)});
+}
 function setCity(id){
   CITY = CITIES[id] || CITIES.mumbai; RATES = CITY.rates; PLACES = CITY.places; here = null;
   $('city').value = CITY.id;
-  $('from').placeholder = 'Pickup, e.g. ' + CITY.eg[0]; $('to').placeholder = 'Drop, e.g. ' + CITY.eg[1];
+  cityTexts();
   $('rateNote').textContent = CITY.note;
   if (trip){ trip = null; $('from').value = ''; $('to').value = ''; $('km').value = ''; $('results').hidden = true; $('modesSec').hidden = true; }
-  $('gpsNote').textContent = 'Tap ⌖ to use your current location, or pick any area in ' + CITY.name + '.';
   store.set('safar.city', CITY.id);
+  if (typeof renderSaved === 'function') renderSaved();
 }
 $('city').addEventListener('change', e => { try{ sessionStorage.setItem('safar.manualCity', '1'); }catch(err){} $('from').value = ''; $('to').value = ''; setCity(e.target.value); });
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 6000); }
@@ -1082,10 +1266,313 @@ $('offers').addEventListener('click', async e => { const c = e.target.closest('.
   try{ await navigator.clipboard.writeText(c.dataset.c); c.textContent = 'Copied'; }catch(err){ c.textContent = c.dataset.c; }
   setTimeout(() => { c.textContent = c.dataset.c; }, 1500); });
 
+// ----- Train & Metro: routes over OpenStreetMap line data (data/<city>-transit.json) -----
+// Exposed as TRANSIT.plan(city, a, b, per) -> {fare, mins, legs:[{mode, line, from, to, km, stops}], walkA, walkB, note} or null
+const TRANSIT = (() => {
+  const cache = {};
+  const hv = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const norm = n => n.toLowerCase().replace(/\[.*?\]|\(suburban\)|\(west\)|\(east\)|railway station|metro station|station|junction|terminus|\bjn\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const clean = s => s.replace(/\s*\[.*?\]\s*/g, ' ').replace(/\s*\((?:west|east|north|south)bound\)/gi, "").replace(/\s*\((Suburban|(Green|Purple|Yellow|Pink|Blue) Line)\)/gi, '').replace(/^Nadaprabhu Kempegowda Station,\s*/i, '').replace(/\s+/g, ' ').trim();
+  function lineName(l){
+    let n = l.n.includes(':') ? l.n.split(':')[0] : l.n.replace(/\s*\((?=[^]*(→|->|=>))[^]*$/, '');
+    n = n.replace(/^Train\s+/i, '').trim();
+    if (l.m !== 'train' && /^Line\b/.test(n)) n = (/Navi Mumbai/.test(l.net) ? 'Navi Mumbai Metro ' : 'Metro ') + n;
+    const fast = /\(fast\)/i.test(l.n) ? ' (fast)' : /\(slow\)/i.test(l.n) ? ' (slow)' : '';
+    return n.replace(/\s*\((fast|slow)\)/i, '') + fast;
+  }
+  function keep(city, l){
+    if (/u\/c|under construction|proposed/i.test(l.n)) return false;
+    if (l.m === 'train') return city === 'mumbai' && /Suburban/i.test(l.net);
+    return true;
+  }
+  function build(city, lines){
+    const st = [];                     // stations: {id, name, lat, lng, mode}
+    const byKey = new Map();
+    const stationFor = (s, mode) => {
+      const k = (mode === 'train' ? 'T:' : 'M:') + norm(s[0]);
+      const list = byKey.get(k) || [];
+      let hit = list.find(x => hv([x.lat, x.lng], [s[1], s[2]]) < 0.8);
+      if (!hit){ hit = {id: st.length, name: clean(s[0]), lat: s[1], lng: s[2], mode: mode === 'train' ? 'train' : 'metro'}; st.push(hit); list.push(hit); byKey.set(k, list); }
+      return hit;
+    };
+    const L = lines.filter(l => keep(city, l)).map((l, i) => {
+      const stops = l.s.map(s => stationFor(s, l.m));
+      return {i, name: lineName(l), m: l.m === 'train' ? 'train' : 'metro', op: l.op, net: l.net, raw: l.n, fast: /\(fast\)/i.test(l.n), stops};
+    });
+    // graph nodes are (line, stop index); edges: ride along the line, change at the same or a nearby station
+    const nodes = [], at = new Map();   // station id -> [node ids]
+    L.forEach(l => { l.nodes = l.stops.map((s, k) => { const id = nodes.length; nodes.push({l, k, s}); (at.get(s.id) || at.set(s.id, []).get(s.id)).push(id); return id; }); });
+    const near = new Map();             // station id -> [[station, walk km]]
+    st.forEach(a => near.set(a.id, st.filter(b => b !== a && hv([a.lat, a.lng], [b.lat, b.lng]) < 0.6).map(b => [b, hv([a.lat, a.lng], [b.lat, b.lng]) * 1.3])));
+    return {st, L, nodes, at, near};
+  }
+  async function load(city){
+    if (cache[city]) return cache[city];
+    cache[city] = fetch('data/' + city + '-transit.json').then(r => r.ok ? r.json() : []).then(j => build(city, j)).catch(() => build(city, []));
+    return cache[city];
+  }
+  const slab = (km, t) => { for (const [lim, f] of t) if (km <= lim) return f; return t[t.length - 1][1]; };
+  const MMRDA = [[3, 10], [12, 20], [18, 30], [24, 40], [30, 50], [36, 60], [42, 70], [1e9, 80]];
+  function fareOf(city, legs){
+    if (city === 'bengaluru'){
+      const stops = legs.reduce((s, g) => s + g.stops, 0);     // BMRCL counts each station hop as 1 km
+      return slab(stops, [[2, 10], [4, 20], [6, 30], [8, 40], [10, 50], [15, 60], [20, 70], [25, 80], [1e9, 90]]);
+    }
+    let fare = 0, run = null;
+    const flush = () => { if (!run) return;
+      const km = run.km, k = run.kind;
+      fare += k === 'train' ? slab(km, [[10, 5], [34, 10], [55, 15], [80, 20], [110, 25], [1e9, 30]])
+        : k === 'line1' ? slab(km, [[3, 10], [5, 20], [8, 30], [1e9, 40]])
+        : k === 'navi' ? slab(km, [[4, 10], [8, 20], [1e9, 30]]) : slab(km, MMRDA);
+      run = null; };
+    legs.forEach(g => {
+      const kind = g.mode === 'train' ? 'train' : /Navi Mumbai/.test(g.net) ? 'navi' : /^Metro Line 1\b/.test(g.line) ? 'line1' : /^Metro Line 3\b/.test(g.line) ? 'line3' : 'mmmocl';
+      if (run && run.kind === kind) run.km += g.km; else { flush(); run = {kind, km: g.km}; }
+    });
+    flush();
+    return fare;
+  }
+  function running(city, per, hourIST){
+    // Mumbai locals: about 4 am to 1 am. Metros: about 6 am to 11 pm.
+    if (per === 'night') return {train: false, metro: false};
+    if (per !== 'now') return {train: true, metro: true};
+    const h = hourIST;
+    return {train: !(h >= 1 && h < 4), metro: !(h >= 23 || h < 6)};
+  }
+  async function plan(city, a, b, per, hourIST){
+    if (!a || !b) return null;
+    const g = await load(city);
+    if (!g.L.length) return null;
+    const run = running(city, per, hourIST);
+    const ok = l => run[l.m];
+    const A = [a[1], a[2]], B = [b[1], b[2]];
+    const access = s => { const d = hv(A, [s.lat, s.lng]) * 1.25; return d <= 1.3 ? {how: 'walk', km: d, min: d / 4.5 * 60} : {how: 'ride', km: d, min: d / 18 * 60 + 4}; };
+    const egress = s => { const d = hv([s.lat, s.lng], B) * 1.25; return d <= 1.3 ? {how: 'walk', km: d, min: d / 4.5 * 60} : {how: 'ride', km: d, min: d / 18 * 60 + 4}; };
+    const cand = (P) => g.st.map(s => [s, hv(P, [s.lat, s.lng])]).filter(x => x[1] < 3.5).sort((x, y) => x[1] - y[1]).slice(0, 8).map(x => x[0]);
+    const startSt = cand(A), endSt = new Set(cand(B).map(s => s.id));
+    if (!startSt.length || !endSt.size) return null;
+    // Dijkstra over nodes; cost in minutes
+    const N = g.nodes.length, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), how = new Array(N);
+    const heap = [];
+    const push = (id, d) => { heap.push([d, id]); let i = heap.length - 1; while (i){ const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length){ heap[0] = last; let i = 0; for (;;){ const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    const relax = (id, d, p, h) => { if (d < dist[id] - 1e-9){ dist[id] = d; prev[id] = p; how[id] = h; push(id, d); } };
+    startSt.forEach(s => { const ac = access(s); (g.at.get(s.id) || []).forEach(id => { if (ok(g.nodes[id].l)) relax(id, ac.min + (g.nodes[id].l.m === 'train' ? 5 : 6), -1, {start: ac}); }); });
+    let best = null;
+    while (heap.length){
+      const [d, id] = pop(); if (d > dist[id]) continue;
+      const nd = g.nodes[id], l = nd.l, s = nd.s;
+      if (endSt.has(s.id)){ const eg = egress(s), tot = d + eg.min; if (!best || tot < best.tot) best = {tot, id, eg}; }
+      if (best && d > best.tot) break;
+      // ride to the next / previous stop on the same line
+      [nd.k - 1, nd.k + 1].forEach(k => { if (k < 0 || k >= l.stops.length) return;
+        const t = l.stops[k], km = hv([s.lat, s.lng], [t.lat, t.lng]) * 1.08;
+        const sp = l.m === 'train' ? (l.fast ? 48 : 34) : 34;
+        relax(l.nodes[k], d + km / sp * 60 + 0.4, id, {ride: km}); });
+      // change lines at this station or a nearby one
+      (g.at.get(s.id) || []).forEach(o => { if (o !== id && ok(g.nodes[o].l) && g.nodes[o].l !== l) relax(o, d + (g.nodes[o].l.name === l.name ? 3 : 7), id, {change: 0}); });
+      g.near.get(s.id).forEach(([t, wk]) => (g.at.get(t.id) || []).forEach(o => { if (ok(g.nodes[o].l)) relax(o, d + wk / 4.5 * 60 + 8, id, {change: wk}); }));
+    }
+    if (!best) return null;
+    // rebuild the path into legs
+    const path = []; for (let id = best.id; id !== -1; id = prev[id]) path.unshift(id);
+    const legs = []; let start = null;
+    path.forEach((id, i) => {
+      const nd = g.nodes[id], h = how[id];
+      if (i === 0) start = h.start;
+      if (h.ride !== undefined){
+        const cur = legs[legs.length - 1];
+        if (cur && cur.lineObj === nd.l) { cur.to = nd.s.name; cur.km += h.ride; cur.stops++; cur.toSt = nd.s; }
+        else legs.push({lineObj: nd.l, mode: nd.l.m, line: nd.l.name, net: nd.l.net, from: g.nodes[prev[id]].s.name, to: nd.s.name, km: h.ride, stops: 1, toSt: nd.s});
+      }
+    });
+    // merge consecutive legs of the same named line (direction variants) and drop empty hops
+    const merged = [];
+    legs.forEach(l => { const p = merged[merged.length - 1]; if (p && p.line === l.line && p.to === l.from){ p.to = l.to; p.km += l.km; p.stops += l.stops; } else merged.push(l); });
+    if (!merged.length) return null;
+    const rideKm = merged.reduce((s, l) => s + l.km, 0);
+    if (rideKm < 1.2) return null;                           // not worth it
+    const startSt0 = g.nodes[path[0]].s;
+    return {fare: fareOf(city, merged), mins: Math.round(best.tot), legs: merged.map(({lineObj, toSt, ...l}) => Object.assign(l, {km: +l.km.toFixed(1)})),
+      from: startSt0.name, walkA: start, walkB: best.eg, run};
+  }
+  return {plan, load};
+})();
+
+// ----- Saved places (Home, Work, any building). Kept only on this phone. -----
+const SAVED_KEY = 'safar.saved';
+const savedAll = () => store.get(SAVED_KEY, []);
+const savedHere = () => savedAll().filter(s => s.city === CITY.id);
+const savedIcon = k => k === 'home' ? '🏠' : k === 'work' ? '💼' : '⭐';
+function savedPlace(s){ return [s.n, s.lat, s.lng]; }
+function syncSaved(){ savedAll().forEach(s => picked.set(s.n, savedPlace(s))); renderSaved(); }
+function addSaved(name, lat, lng, kind){
+  name = name.trim().slice(0, 60); if (!name) return null;
+  const list = savedAll().filter(s => !(s.city === CITY.id && s.n.toLowerCase() === name.toLowerCase()));
+  if (kind === 'home' || kind === 'work') list.forEach(s => { if (s.city === CITY.id && s.k === kind) s.k = 'other'; });
+  const item = {n: name, lat: +(+lat).toFixed(5), lng: +(+lng).toFixed(5), k: kind || 'other', city: CITY.id};
+  list.unshift(item); store.set(SAVED_KEY, list.slice(0, 40)); syncSaved();
+  toast(t('Saved: {n}', {n: name}));
+  return savedPlace(item);
+}
+function removeSaved(name){
+  store.set(SAVED_KEY, savedAll().filter(s => !(s.city === CITY.id && s.n === name))); picked.delete(name); renderSaved();
+}
+function renderSaved(){
+  const box = $('savedList'); if (!box) return;
+  const list = savedHere();
+  box.innerHTML = list.length ? list.map(s => '<li><span class="ic">' + savedIcon(s.k) + '</span><span><b>' + esc(s.n) + '</b><small>' +
+      esc(s.k === 'home' && s.n !== t('Home') ? t('Home') : s.k === 'work' && s.n !== t('Work') ? t('Work') : t('Saved place')) + '</small></span>' +
+      '<button type="button" class="x" data-rm="' + esc(s.n) + '" aria-label="' + esc(t('Remove') + ' ' + s.n) + '">×</button></li>').join('')
+    : '<li class="small" style="display:block">' + esc(t('No saved places yet. Save Home, Work or any building that isn\'t in the list.')) + '</li>';
+}
+function savedMatches(q){
+  q = q.toLowerCase();
+  return savedHere().filter(s => !q || s.n.toLowerCase().includes(q) || (s.k !== 'other' && t(s.k === 'home' ? 'Home' : 'Work').toLowerCase().includes(q) ) || (s.k !== 'other' && s.k.includes(q)))
+    .map(s => { const kl = s.k === 'home' ? t('Home') : s.k === 'work' ? t('Work') : ''; return {ic: savedIcon(s.k), name: s.n, sub: kl && kl !== s.n ? kl : t('Saved place'), place: savedPlace(s)}; });
+}
+
+// ----- Small dialog used for naming a place and for picking a spot on the map -----
+function dialog(html){
+  const d = $('dlg'); d.querySelector('.dlgcard').innerHTML = html; d.hidden = false; document.body.style.overflow = 'hidden';
+  return d.querySelector('.dlgcard');
+}
+function closeDialog(){ $('dlg').hidden = true; document.body.style.overflow = ''; if (pinMap){ pinMap.remove(); pinMap = null; } }
+$('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDialog(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').hidden) closeDialog(); });
+function askName(defName, lat, lng, onDone){
+  const card = dialog('<h3>' + esc(t('Save this place')) + '</h3>' +
+    '<label class="small" for="dlgName">' + esc(t('Name')) + '</label><input id="dlgName" maxlength="60" placeholder="' + esc(t('e.g. Home, Vasant Sarita, Office')) + '">' +
+    '<div class="kinds" role="radiogroup">' + [['home', '🏠 ' + t('Home')], ['work', '💼 ' + t('Work')], ['other', '⭐ ' + t('Other')]].map(([k, l], i) =>
+      '<label><input type="radio" name="dlgKind" value="' + k + '"' + (i === 2 ? ' checked' : '') + '> ' + esc(l) + '</label>').join('') + '</div>' +
+    '<div class="row2"><button type="button" class="btn ghost" id="dlgCancel">' + esc(t('Cancel')) + '</button><button type="button" class="btn main" id="dlgSave">' + esc(t('Save')) + '</button></div>');
+  const inp = card.querySelector('#dlgName'); inp.value = defName || ''; setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  card.querySelectorAll('input[name=dlgKind]').forEach(r => r.addEventListener('change', () => {
+    if (r.checked && (r.value === 'home' || r.value === 'work') && (!inp.value.trim() || inp.value === defName)) inp.value = t(r.value === 'home' ? 'Home' : 'Work'); }));
+  card.querySelector('#dlgCancel').onclick = closeDialog;
+  const save = () => { const k = (card.querySelector('input[name=dlgKind]:checked') || {}).value; const p = addSaved(inp.value || defName || '', lat, lng, k); closeDialog(); if (p && onDone) onDone(p); };
+  card.querySelector('#dlgSave').onclick = save;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); save(); } });
+}
+let pinMap = null;
+function pickOnMap(input){
+  if (typeof L === 'undefined') return;
+  const start = find(input.value) || here || find($('from').value) || ['', CITY.center[0], CITY.center[1]];
+  const card = dialog('<h3>' + esc(t('📍 Pick a spot on the map').replace(/^📍\s*/, '')) + '</h3><p class="small" style="margin:0 0 8px">' + esc(t('Move the map so the pin is on the right spot.')) + '</p>' +
+    '<div class="pinwrap"><div id="pinMap"></div><div class="pinmark" aria-hidden="true"></div></div><p class="small" id="pinNear" style="margin:8px 0 0"></p>' +
+    '<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="pinSave"> ' + esc(t('Save it as a place too')) + '</label>' +
+    '<div class="row2"><button type="button" class="btn ghost" id="dlgCancel">' + esc(t('Cancel')) + '</button><button type="button" class="btn main" id="pinUse">' + esc(t('Use this spot')) + '</button></div>');
+  pinMap = L.map('pinMap', {zoomControl: true, attributionControl: true}).setView([start[1], start[2]], 16);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap contributors'}).addTo(pinMap);
+  const upd = () => { const c = pinMap.getCenter(); $('pinNear').textContent = t('Pinned spot near {n}', {n: areaOf(c.lat, c.lng) || CITY.name}); };
+  pinMap.on('moveend', upd); upd(); setTimeout(() => pinMap && pinMap.invalidateSize(), 80);
+  card.querySelector('#dlgCancel').onclick = closeDialog;
+  card.querySelector('#pinUse').onclick = () => {
+    const c = pinMap.getCenter(), name = t('Pinned spot near {n}', {n: areaOf(c.lat, c.lng) || CITY.name});
+    const wantSave = card.querySelector('#pinSave').checked;
+    const p = [name, +c.lat.toFixed(5), +c.lng.toFixed(5)];
+    closeDialog();
+    if (wantSave) askName('', p[1], p[2], q => { input.value = q[0]; });
+    else { picked.set(p[0], p); input.value = p[0]; }
+  };
+}
+function saveCurrentLocation(input){
+  if (!navigator.geolocation){ toast(t('Location isn\'t available on this device.')); return; }
+  toast(t('Finding your location…'));
+  navigator.geolocation.getCurrentPosition(pos => {
+    const la = pos.coords.latitude, lo = pos.coords.longitude;
+    askName('', la, lo, p => { if (input) input.value = p[0]; });
+  }, () => toast(t('Couldn\'t get your location right now.')), {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
+}
+$('savedList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) removeSaved(b.dataset.rm); });
+$('addPin').addEventListener('click', () => pickOnMap($('to')));
+$('addHere').addEventListener('click', () => saveCurrentLocation(null));
+$('savePick').addEventListener('click', () => { if (trip && trip.a) askName(/^Current location/.test(trip.a[0]) ? '' : trip.a[0], trip.a[1], trip.a[2]); });
+$('saveDrop').addEventListener('click', () => { if (trip && trip.b) askName(trip.b[0], trip.b[1], trip.b[2]); });
+
+// ----- Share the comparison on WhatsApp -----
+function shareText(){
+  if (!trip || !trip.shown) return '';
+  const s = trip.shown, lines = [];
+  lines.push('🚕 Safar – ' + (trip.a ? trip.a[0].replace(/^Current location \(near (.*)\)$/, 'near $1') : '') + ' → ' + (trip.b ? trip.b[0] : '') + ' (' + trip.km.toFixed(1) + ' km)');
+  s.top.forEach(r => lines.push('• ' + r.label.replace(/^(.*?): (.*)$/, '$2 ($1)') + ': ' + rs(r.normal) + (r.peak > r.normal + 1 ? ' (up to ' + rs(r.peak) + ')' : '')));
+  if (trip.transit) lines.push('• ' + (trip.transit.legs.some(l => l.mode === 'train') ? 'Local train' : 'Metro') + ': ' + rs(trip.transit.fare) + ', about ' + trip.transit.mins + ' min');
+  lines.push('Cheapest: ' + s.win);
+  lines.push(t('Estimates only. Check the app before you book.'));
+  lines.push(location.origin + location.pathname.replace(/index\.html$/, ''));
+  return lines.join('\n');
+}
+$('shareWa').addEventListener('click', () => {
+  const txt = shareText(); if (!txt) return;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+});
+
+// ----- Rain warning (Open-Meteo, free, no key). Only for "Leaving now". -----
+const rainCache = {};
+async function rainNote(p){
+  if (!p) return '';
+  const key = p[1].toFixed(2) + ',' + p[2].toFixed(2), hit = rainCache[key];
+  let j = hit && Date.now() - hit.t < 10 * 60e3 ? hit.j : null;
+  if (!j){
+    try{
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p[1] + '&longitude=' + p[2] +
+        '&current=precipitation,rain,weather_code&hourly=precipitation_probability&forecast_hours=3&timezone=Asia%2FKolkata', {signal: ctl.signal});
+      clearTimeout(tm); j = await r.json(); rainCache[key] = {t: Date.now(), j};
+    }catch(e){ return ''; }
+  }
+  const c = j.current || {}, code = c.weather_code || 0;
+  const wet = (c.precipitation || 0) >= 0.2 || (c.rain || 0) >= 0.2 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+  if (wet) return t('🌧️ It\'s raining near your pickup. Uber, Ola and Rapido usually raise prices in rain and rides take longer to find. Meter autos and taxis don\'t surge.');
+  const prob = Math.max(0, ...((j.hourly && j.hourly.precipitation_probability) || []).slice(0, 3));
+  if (prob >= 60) return t('🌦️ Rain is likely in the next couple of hours. App prices often jump when it starts. Book early if you can.');
+  return '';
+}
+
+// ----- Train & Metro card -----
+function istHour(){ return +new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata'}).format(new Date()) % 24; }
+function shortRide(km){ const r = RATES.auto, v = r.min + Math.max(0, km - r.minKm) * r.perKm; return Math.round(Math.max(r.min, v) / 5) * 5; }
+async function renderTransit(){
+  const box = $('transit'); const my = trip; box.innerHTML = '';
+  if (!trip || !trip.a || !trip.b) { box.hidden = true; return; }
+  const per = $('when').value === 'peak' ? 'am' : $('when').value;
+  let plan = null;
+  try{ plan = await TRANSIT.plan(CITY.id, trip.a, trip.b, per, istHour()); }catch(e){ plan = null; }
+  if (my !== trip) return;
+  trip.transit = plan && plan.legs.length ? plan : null;
+  const h = istHour(), metroOff = h >= 23 || h < 6, trainOff = h >= 1 && h < 4;
+  const closed = per === 'night' || (per === 'now' && (CITY.id === 'bengaluru' ? metroOff : trainOff && metroOff));
+  if (!plan){
+    if (closed){ box.hidden = false; box.innerHTML = '<div class="tr"><h3>🚆 ' + esc(t('Train & Metro')) + '</h3><p class="small" style="margin:4px 0 0">' + esc(t('Trains and Metro don\'t run at this hour.')) + ' ' + esc(CITY.id === 'bengaluru' ? t('Namma Metro runs about 5 am to 11 pm.') : t('Local trains stop from about 1 to 4 am; Metro runs about 6 am to 11 pm.')) + '</p></div>'; }
+    else box.hidden = true;
+    return;
+  }
+  const rideKm = plan.legs.reduce((x, l) => x + l.km, 0);
+  if (rideKm < 3 && (plan.walkA.how === 'ride' || plan.walkB.how === 'ride')){ trip.transit = null; box.hidden = true; return; }
+  const hasTrain = plan.legs.some(l => l.mode === 'train');
+  const step = [];
+  const wA = plan.walkA, wB = plan.walkB;
+  step.push(wA.how === 'walk' ? t('Walk {m} min to {s}', {m: Math.max(1, Math.round(wA.min)), s: plan.from}) : t('Auto or bike ~{r} to {s}', {r: rs(shortRide(wA.km)), s: plan.from}));
+  plan.legs.forEach(l => step.push((l.mode === 'train' ? '🚆 ' : 'Ⓜ️ ') + t('{line}: {a} → {b}, {n} stops', {line: l.line, a: l.from, b: l.to, n: l.stops}).replace(/, 1 stops$/, ', 1 stop')));
+  step.push(wB.how === 'walk' ? t('then walk {m} min', {m: Math.max(1, Math.round(wB.min))}) : t('then auto or bike ~{r} ({k} km)', {r: rs(shortRide(wB.km)), k: wB.km.toFixed(1)}));
+  const extra = (wA.how === 'ride' ? shortRide(wA.km) : 0) + (wB.how === 'ride' ? shortRide(wB.km) : 0);
+  box.hidden = false;
+  box.innerHTML = '<div class="tr"><div class="top"><h3>' + (hasTrain ? '🚆 ' + esc(t('Local train')) : 'Ⓜ️ ' + esc(t('Metro'))) + '</h3><span class="pr">' + rs(plan.fare) + (extra ? ' <small>+ ' + rs(extra) + ' ' + esc(t('Auto').toLowerCase()) + '</small>' : '') + '</span></div>' +
+    '<div class="small">' + esc(t('about {m} min', {m: plan.mins})) + ' · ' + esc(hasTrain && CITY.id === 'mumbai' ? t('Ticket {f} (second class). AC local and first class cost more.', {f: rs(plan.fare)}) : t('Ticket {f}.', {f: rs(plan.fare)})) + '</div>' +
+    '<ol class="steps">' + step.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
+    '<p class="small" style="margin:6px 0 0">' + esc(t('Times and fares are estimates. Check the station board before you travel.')) + '</p></div>';
+}
+
 setCity(store.get('safar.city', 'mumbai'));
 const last = store.get('chalokitna.last', null);
 if (last && (last.city || 'mumbai') === CITY.id){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = (last.when === 'peak' ? 'am' : last.when) || 'now'; }
 renderLog();
+syncSaved();
+$('lang').value = LANG;
+const setLang = l => { LANG = l; try{ localStorage.setItem('safar.lang', l); }catch(e){} applyStatic(document.body); cityTexts(); renderSaved(); if (trip) render(); };
+$('lang').addEventListener('change', e => setLang(e.target.value));
+if (LANG !== 'en') setLang(LANG);
 // Fill pickup with current location automatically if the user already allowed it
 try{ navigator.permissions.query({name: 'geolocation'}).then(r => { if (r.state === 'granted') useGps(true); }).catch(() => {}); }catch(e){}
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)){
