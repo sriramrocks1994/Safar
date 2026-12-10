@@ -295,7 +295,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
   <div class="acts"><button type="button" id="addPin">📍 Pick a spot on the map</button><button type="button" id="addHere">＋ Save my current location</button></div>
 </section>
 
-<section>
+<section id="faresSec" hidden style="display:none">
   <h2>Your fares</h2>
   <p class="small" style="margin:0">Add what you actually paid. Safar learns which app is usually cheaper for you. Saved only on this phone.</p>
   <form class="log" id="logForm">
@@ -959,6 +959,13 @@ function drawMap(a, b, line){
   }catch(e){ box.hidden = true; }
 }
 
+// Show prices as a range: our fit is usually within about 10%, Uber swings more. Meter fares are fixed.
+function band(r){
+  if (r.meter) return [r.normal, r.normal];
+  const r5 = v => Math.max(5, Math.round(v / 5) * 5);
+  return [r5(r.normal * 0.92), r5(r.normal * (r.app === 'uber' ? 1.15 : r.rough ? 1.2 : 1.08))];
+}
+const rr = r => { const [lo, hi] = band(r); return lo === hi ? rs(lo) : rs(lo) + '–' + Math.round(hi).toLocaleString('en-IN'); };
 function render(){
   const {a, b, km, src, per} = trip;
   const rule = autoRule(a, b);
@@ -978,15 +985,15 @@ function render(){
   const sp = per === 'am' || per === 'pm' ? 15 : per === 'night' ? 30 : 22;
   $('routeTitle').textContent = (a ? a[0] : 'Pickup') + ' → ' + (b ? b[0] : 'Drop');
   $('routeMeta').textContent = t('{km} km · {src} · cab ~{c} min, bike ~{b} min', {km: km.toFixed(1), src: t(src), c: mins(sp), b: mins(sp * 1.35)});
-  $('best').innerHTML = esc(t('Cheapest:')) + ' ' + esc(rideName(win)) + ' <b>' + rs(win.normal) + '</b>' +
+  $('best').innerHTML = esc(t('Cheapest:')) + ' ' + esc(rideName(win)) + ' <b>' + rr(win) + '</b>' +
     (per === 'am' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(t('Morning rush: prices are based on real morning fares, which can include surge.')) + '</div>' : '') +
     (per === 'pm' && CITY.id === 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(t('Evening rush: Uber often adds surge ("Higher fares"), sometimes double Ola or Rapido. Check them first.')) + '</div>' : '') +
     (CITY.id !== 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(t('{city} prices are early estimates from the official rate card. Real {city} screenshots will sharpen them.', {city: cityName(CITY)})) + '</div>' : '');
-  trip.shown = {top: bars.filter(o => !o.meter).slice(0, 5), win: rideName(win) + ' ' + rs(win.normal)};
+  trip.shown = {top: bars.filter(o => !o.meter).slice(0, 5), win: rideName(win) + ' ' + rr(win)};
   $('bars').innerHTML = bars.map(o =>
-    '<div class="bar' + (o.id === win.id ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
+    '<div class="bar' + (o.id === win.id ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rr(o) + '</span></div>' +
     '<div class="track"><i class="pk" style="width:' + (o.peak / max * 100).toFixed(1) + '%"></i><i class="nm" style="width:' + (o.normal / max * 100).toFixed(1) + '%"></i></div>' +
-    (o.peak > o.normal + 1 ? '<div class="peak">' + esc(t('Up to {x} at the busiest times', {x: rs(o.peak)})) + '</div>' : '<div class="peak">' + esc(t(per === 'night' ? 'Fixed meter fare, midnight rate' : 'Fixed meter fare')) + '</div>') + '</div>').join('');
+    (o.peak > band(o)[1] + 1 ? '<div class="peak">' + esc(t('Up to {x} at the busiest times', {x: rs(o.peak)})) + '</div>' : o.meter ? '<div class="peak">' + esc(t(per === 'night' ? 'Fixed meter fare, midnight rate' : 'Fixed meter fare')) + '</div>' : '') + '</div>').join('');
   $('autoNote').hidden = rule.ok && !rule.other;
   $('autoNote').textContent = !rule.ok ? t('🛺 No autos on this trip. ') + (LANG === 'en' ? rule.why : t(/city limits/.test(rule.why) ? 'Autos can\'t cross city limits. You\'d have to change autos at the border, so take a cab or bike.' : rule.why)) : rule.other ? t('🛺 Autos here are {z} autos; their fares can differ slightly from Mumbai rates.', {z: rule.other}) : '';
   const drop = b ? b[0].replace(/^Current location \(near (.*)\)$/, '$1') : '';
@@ -995,7 +1002,7 @@ function render(){
       : r.meter ? '<div class="hint">' + esc(t('Hail on the street, pay by meter')) + '</div>' : r.rough ? '<div class="hint">' + esc(t('Rough estimate, prices seen were mixed')) + '</div>' : r.meterLike ? '<div class="hint">' + esc(t(r.add ? 'Meter fare + small booking fee' : 'Meter fare')) + '</div>' : '';
     const btn = r.meter ? '<span></span>' : '<a href="' + esc(bookLink(r.app, a, b, r.g)) + '" target="_blank" rel="noopener"' + ((r.app === 'rapido' || r.app === 'namma') && b ? ' data-copy="' + esc(drop) + '"' : '') + '>' + esc(APPS[r.app].name) + ' ↗</a>';
     return '<div class="app r3"><div><span class="at ' + r.app + '">' + esc(r.app === 'street' ? 'METER' : APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' + (r.id === win.id ? '<span class="cheap">' + esc(t('Cheapest')) + '</span>' : '') + hint + '</div>' +
-      '<span class="pr">' + rs(r.normal) + '</span>' + btn + '</div>'; };
+      '<span class="pr">' + rr(r) + '</span>' + btn + '</div>'; };
   $('modes').innerHTML = groups.map(g => {
     const list = all.filter(r => r.g === g.id).sort((x, y) => x.normal - y.normal);
     return '<div class="mode"><h3>' + esc(t(g.name)) + '</h3><div class="apps">' + list.map(row).join('') + '</div></div>';
@@ -1462,7 +1469,7 @@ function shareText(){
   if (!trip || !trip.shown) return '';
   const s = trip.shown, lines = [];
   lines.push('🚕 Safar – ' + (trip.a ? trip.a[0].replace(/^Current location \(near (.*)\)$/, 'near $1') : '') + ' → ' + (trip.b ? trip.b[0] : '') + ' (' + trip.km.toFixed(1) + ' km)');
-  s.top.forEach(r => lines.push('• ' + r.label.replace(/^(.*?): (.*)$/, '$2 ($1)') + ': ' + rs(r.normal) + (r.peak > r.normal + 1 ? ' (up to ' + rs(r.peak) + ')' : '')));
+  s.top.forEach(r => lines.push('• ' + r.label.replace(/^(.*?): (.*)$/, '$2 ($1)') + ': ' + rr(r) + (r.peak > band(r)[1] + 1 ? ' (up to ' + rs(r.peak) + ')' : '')));
   if (trip.transit) lines.push('• ' + (trip.transit.legs.some(l => l.mode === 'train') ? 'Local train' : 'Metro') + ': ' + rs(trip.transit.fare) + ', about ' + trip.transit.mins + ' min');
   lines.push('Cheapest: ' + s.win);
   lines.push(t('Estimates only. Check the app before you book.'));
@@ -1534,6 +1541,7 @@ setCity(store.get('safar.city', 'mumbai'));
 const last = store.get('chalokitna.last', null);
 if (last && (last.city || 'mumbai') === CITY.id){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = (last.when === 'peak' ? 'am' : last.when) || 'now'; }
 renderLog();
+if (/dev/.test(location.hash)){ const fs = $('faresSec'); fs.hidden = false; fs.style.display = ''; }
 syncSaved();
 $('lang').value = LANG;
 const setLang = l => { LANG = l; try{ localStorage.setItem('safar.lang', l); }catch(e){} applyStatic(document.body); cityTexts(); renderSaved(); if (trip) render(); };
