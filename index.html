@@ -1535,7 +1535,7 @@ function istHour(){ return +new Intl.DateTimeFormat('en-GB', {hour: 'numeric', h
 function shortRide(km){ const r = RATES.auto, v = r.min + Math.max(0, km - r.minKm) * r.perKm; return Math.round(Math.max(r.min, v) / 5) * 5; }
 async function renderTransit(){
   const box = $('transit'); const my = trip; box.innerHTML = '';
-  if (!trip || !trip.a || !trip.b) { box.hidden = true; return; }
+  if (!trip || !trip.a || !trip.b || CITY.id !== 'mumbai') { box.hidden = true; if (trip) trip.transit = null; return; }
   const per = $('when').value === 'peak' ? 'am' : $('when').value;
   let plan = null;
   try{ plan = await TRANSIT.plan(CITY.id, trip.a, trip.b, per, istHour()); }catch(e){ plan = null; }

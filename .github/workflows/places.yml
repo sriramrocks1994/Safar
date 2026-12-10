@@ -34,7 +34,7 @@ jobs:
             osmium export $1-n.pbf -f geojsonseq -o $1.geojsonseq --overwrite --geometry-types=point,linestring,polygon
           done
       - run: python tools/build_places.py mumbai=mumbai.geojsonseq bengaluru=bengaluru.geojsonseq
-      - run: pip install -q osmium && python tools/build_transit.py mumbai=mumbai.pbf bengaluru=bengaluru.pbf
+      - run: pip install -q osmium && python tools/build_transit.py mumbai=mumbai.pbf
       - run: |
           git config user.name "safar-bot"
           git config user.email "safar-bot@users.noreply.github.com"
