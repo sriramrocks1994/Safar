@@ -759,7 +759,7 @@ function drawMap(a, b, line){
         if (!window.maplibregl || !L.maplibreGL || !(cv.getContext('webgl2') || cv.getContext('webgl'))) return;
         const gl = L.maplibreGL({style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'positron'), interactive: false,
           attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © OpenStreetMap contributors'});
-        gl.addTo(map); gl.bringToBack();
+        gl.addTo(map);
         const m = gl.getMaplibreMap();
         const done = () => { if (map.hasLayer(raster)) raster.remove(); $('map').classList.add('vec'); };
         if (m.loaded()) done(); else { m.once('load', done); m.once('idle', done); }
