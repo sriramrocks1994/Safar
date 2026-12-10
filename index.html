@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Safar – Mumbai ride fares</title>
-<meta name="claude:search" content="Safar, a mobile fare comparison app for Mumbai rides. Pick a pickup and drop point to see an animated route map and estimated Uber, Ola and Rapido bike, auto, cab, sedan and SUV prices side by side, with buttons to open each app. Black and taxi-yellow styling like a Mumbai kaali-peeli.">
+<title>Safar – Mumbai & Bengaluru ride fares</title>
+<meta name="claude:search" content="Safar, a mobile fare comparison app for Mumbai and Bengaluru rides, with a city switch. Pick a pickup and drop point to see an animated route map and estimated Uber, Ola and Rapido bike, auto, cab, sedan and SUV prices side by side, with buttons to open each app. Black and taxi-yellow styling like a Mumbai kaali-peeli.">
 <meta name="theme-color" content="#ffc72c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -90,15 +90,22 @@ section{padding:22px 0;border-bottom:1px solid var(--line)}
 
 <style>
 header{background:var(--y);color:var(--k)}
-header .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-block:14px}
+header .tag{flex-basis:100%;margin:0}
 header h1{font-size:34px;margin:0}
+.citybtn{flex:none;display:flex;align-items:center;gap:4px;background:#141414;color:#ffc72c;border-radius:999px;padding:0 6px 0 12px;min-height:44px}
+.citybtn select{appearance:none;-webkit-appearance:none;background:transparent;color:#ffc72c;border:0;font:700 17px/1 "Barlow Condensed",Barlow,sans-serif;padding:10px 22px 10px 2px;background-image:linear-gradient(45deg,transparent 50%,#ffc72c 50%),linear-gradient(135deg,#ffc72c 50%,transparent 50%);background-position:calc(100% - 11px) 52%,calc(100% - 6px) 52%;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+.citybtn select option{color:#141414;background:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 header p{margin:0;font-size:14px;font-weight:500}
 .check{height:10px;background:repeating-linear-gradient(90deg,#141414 0 10px,#ffc72c 10px 20px)}
 </style>
 <header>
   <div class="wrap">
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg>
-    <div><h1>Safar</h1><p>All your rides in one place. Right fare, right time, right place.</p></div>
+    <h1 style="flex:1">Safar</h1>
+    <label class="citybtn"><span class="sr">City</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></svg><select id="city" aria-label="City"><option value="mumbai">Mumbai</option><option value="bengaluru">Bengaluru</option></select></label>
+    <p class="tag">All your rides in one place. Right fare, right time, right place.</p>
   </div>
   <div class="check"></div>
 </header>
@@ -217,7 +224,7 @@ header p{margin:0;font-size:14px;font-weight:500}
 .app .pr{font:700 21px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap;text-align:right}
 .app.r3{grid-template-columns:1fr auto auto}
 .at{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:2px;letter-spacing:.02em}
-.at.uber{background:#141414;color:#fff}.at.ola{background:#cde83a;color:#141414}.at.rapido{background:#ffc72c;color:#141414}.at.street{background:var(--line);color:var(--ink)}
+.at.uber{background:#141414;color:#fff}.at.ola{background:#cde83a;color:#141414}.at.rapido{background:#ffc72c;color:#141414}.at.namma{background:#0f9d58;color:#fff}.at.street{background:var(--line);color:var(--ink)}
 :root[data-theme=dark] .at.uber{background:#fff;color:#141414}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .at.uber{background:#fff;color:#141414}}
 .cheap{display:inline-block;font-size:11px;font-weight:700;color:var(--g);background:var(--gbg);border-radius:5px;padding:1px 6px;margin-left:6px}
@@ -269,7 +276,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 
 <div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:0 auto;background:var(--k);color:var(--y);border-radius:12px;padding:14px 16px;font-weight:600;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)"></div>
 <footer class="small" style="padding:20px 0 40px">
-  <p>Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
+  <p id="rateNote">Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km (AC about 10% more), bike taxi ₹15 then ₹10.27/km. App prices can rise up to 1.5× at busy times, or drop at quiet times, and tolls, waiting and offers change the final price. Street meters charge 25% extra from midnight to 5 am.</p>
   <p>Safar is independent and not affiliated with Uber, Ola or Rapido. Rates last updated <span id="upd"></span>; app prices tuned with real Uber, Ola and Rapido fares from December 2026.</p>
 </footer>
 </main>
@@ -278,14 +285,22 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 <script>
 {
 // ===== Settings you can update =====
-const RATES = { // minimum fare covers first 1.5 km
+// Government rate cards. min = fare for the first minKm.
+const MUM_RATES = {
   bike:  {min:15, minKm:1.5, perKm:10.27},
   auto:  {min:27, minKm:1.5, perKm:18.22},
-  cab:   {min:33, minKm:1.5, perKm:21.90},   // non-AC (kaali-peeli meter)
-  cabAC: {min:36, minKm:1.5, perKm:24.09}    // AC, about 10% more
+  cab:   {min:33, minKm:1.5, perKm:21.90}    // kaali-peeli meter
+};
+MUM_RATES.sedan = MUM_RATES.cab; MUM_RATES.xl = MUM_RATES.cab;
+const BLR_RATES = {
+  bike:  {min:15, minKm:1.5, perKm:10.27},  // no official bike-taxi rate in Karnataka: Mumbai's used
+  auto:  {min:36, minKm:2, perKm:18},       // Aug 2025 Bengaluru auto meter
+  cab:   {min:100, minKm:4, perKm:24},      // Karnataka uniform cab fare, cars under Rs 10 lakh
+  sedan: {min:115, minKm:4, perKm:28},      // Rs 10-15 lakh
+  xl:    {min:130, minKm:4, perKm:32}       // above Rs 15 lakh
 };
 const UPDATED = 'September 2026';
-const PEAK = 1.5, NIGHT_METER = 1.25, ROAD_FACTOR = 1.35;
+const PEAK = 1.5, ROAD_FACTOR = 1.35;
 // Offers: replace these examples with real, current offers before launch.
 const OFFERS = [
   {app:'Rapido', text:'Example: 50% off your first auto ride', code:'EXAMPLE50', sample:true},
@@ -295,15 +310,16 @@ const OFFERS = [
 const APPS = {
   uber:   {name:'Uber',   pkg:'com.ubercab'},
   ola:    {name:'Ola',    pkg:'com.olacabs.customer'},
-  rapido: {name:'Rapido', pkg:'com.rapido.passenger'}
+  rapido: {name:'Rapido', pkg:'com.rapido.passenger'},
+  namma:  {name:'Namma Yatri', pkg:'in.juspay.nammayatri'}
 };
 // Ride groups and the government rate each is based on
 const GROUPS = [
   {id:'bike',  name:'Bike & scooty',      cls:'bike'},
   {id:'auto',  name:'Auto',               cls:'auto'},
   {id:'cab',   name:'Cab (mini / economy)', cls:'cab'},
-  {id:'sedan', name:'Sedan & premium',    cls:'cab'},
-  {id:'xl',    name:'SUV, XL & more',     cls:'cab'}
+  {id:'sedan', name:'Sedan & premium',    cls:'sedan'},
+  {id:'xl',    name:'SUV, XL & more',     cls:'xl'}
 ];
 // Price curves fitted to real app prices (Dec 2026), price = c x km^p for trips of 12 km or more,
 // following the government fare shape below 12 km. Data: Thu morning peak (~9:20 am) from Kandivali East
@@ -321,15 +337,17 @@ const RIDES = [
   {id:'ol-auto',  app:'ola',    g:'auto',  name:'Auto', c:21.03, p:0.96},
   {id:'ub-auto',  app:'uber',   g:'auto',  name:'Auto', c:23.13, p:0.96, rough:true},
   {id:'rp-autop', app:'rapido', g:'auto',  name:'Auto Priority', c:26.27, p:0.952},
+  {only:'bengaluru', id:'ny-auto', app:'namma', g:'auto', name:'Auto', meterLike:'auto', add:10},
   {id:'st-auto',  app:'street', g:'auto',  name:'Street auto (meter)', meter:true},
   {id:'ol-mini',  app:'ola',    g:'cab',   name:'Mini', c:18.27, p:1.043, n:0.82},
   {id:'ub-go',    app:'uber',   g:'cab',   name:'Uber Go', c:13.19, p:1.195, n:0.68},
   {id:'rp-eco',   app:'rapido', g:'cab',   name:'Cab Economy', c:51.96, p:0.769, n:0.77},
-  {id:'ub-taxi',  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:17.19, p:1.095, n:0.86},
+  {only:'mumbai', id:'ub-taxi',  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:17.19, p:1.095, n:0.86},
   {id:'ol-prio',  app:'ola',    g:'cab',   name:'Priority', c:25.61, p:1.004, n:0.73},
   {id:'ub-gop',   app:'uber',   g:'cab',   name:'Go Priority', c:18.58, p:1.105, n:0.75},
   {id:'rp-prio',  app:'rapido', g:'cab',   name:'Cab Priority', c:74.74, p:0.687, n:0.87},
-  {id:'st-taxi',  app:'street', g:'cab',   name:'Kaali-peeli taxi (meter)', meter:true},
+  {only:'mumbai', id:'st-taxi',  app:'street', g:'cab',   name:'Kaali-peeli taxi (meter)', meter:true},
+  {only:'bengaluru', id:'ny-cab', app:'namma', g:'cab', name:'Cab', meterLike:'cab', add:0},
   {id:'ub-gosed', app:'uber',   g:'sedan', name:'Go Sedan', c:24.71, p:1.001},
   {id:'ol-sedan', app:'ola',    g:'sedan', name:'Prime Sedan', c:25.47, p:1.011, n:0.74},
   {id:'ub-prem',  app:'uber',   g:'sedan', name:'Premier AC', c:21.19, p:1.087, n:0.71},
@@ -342,7 +360,7 @@ const RIDES = [
   {id:'ub-pxl',   app:'uber',   g:'xl',    name:'Premier XL', c:100.92, p:0.645},
   {id:'rp-xl',    app:'rapido', g:'xl',    name:'Cab XL', c:88.55, p:0.731, n:0.90},
   {id:'ub-black', app:'uber',   g:'xl',    name:'Black', c:63.82, p:0.887, n:0.77},
-  {id:'ub-pet',   app:'uber',   g:'xl',    name:'Uber Pet', c:156.86, p:0.573}
+  {only:'mumbai', id:'ub-pet',   app:'uber',   g:'xl',    name:'Uber Pet', c:156.86, p:0.573}
 ];
 const NIGHT_APP = {rapido:0.78, ola:0.79, uber:0.76}; // used when a ride has no night price yet
 const DAY_FACTOR = 0.88;   // off-peak daytime vs morning peak: assumed until afternoon prices are seen
@@ -356,7 +374,7 @@ const RENTALS = [
 ];
 const rideName = r => (r.app === 'street' || r.name.startsWith(APPS[r.app].name) ? '' : APPS[r.app].name + ' ') + r.name;
 // Popular Mumbai places [name, lat, lng] (approximate centre points)
-const PLACES = [
+const MUM_PLACES = [
 ['Airoli',19.1590,72.9990],
 ['Airport T1 (Domestic), Santacruz',19.0955,72.8530],
 ['Airport T2 (International), Sahar',19.0985,72.8711],
@@ -476,6 +494,31 @@ const PLACES = [
 ['Wankhede Stadium',18.9389,72.8258],
 ['Worli Sea Face',19.0094,72.8156]
 ];
+const BLR_PLACES = [
+['Kempegowda International Airport (KIA)',13.1986,77.7066],['Majestic (KSR City Station / Bus Stand)',12.9767,77.5713],['MG Road',12.9756,77.6066],
+['Brigade Road',12.9719,77.6070],['Commercial Street',12.9822,77.6083],['UB City',12.9717,77.5960],['Cubbon Park',12.9763,77.5929],
+['Vidhana Soudha',12.9796,77.5906],['Chinnaswamy Stadium',12.9788,77.5996],['Shivajinagar',12.9857,77.6057],['Frazer Town',12.9988,77.6131],
+['Ulsoor',12.9817,77.6286],['Indiranagar 100 Ft Road',12.9719,77.6412],['Domlur',12.9610,77.6387],['Old Airport Road (HAL)',12.9590,77.6600],
+['Koramangala',12.9352,77.6245],['HSR Layout',12.9116,77.6389],['BTM Layout',12.9166,77.6101],['Silk Board',12.9177,77.6238],
+['Jayanagar 4th Block',12.9250,77.5838],['JP Nagar',12.9063,77.5857],['Banashankari',12.9255,77.5468],['Basavanagudi',12.9406,77.5738],
+['Lalbagh',12.9507,77.5848],['Bannerghatta Road (Meenakshi Mall)',12.8760,77.5960],['Electronic City Phase 1',12.8452,77.6602],
+['Bellandur',12.9260,77.6762],['Sarjapur Road (Wipro)',12.9030,77.6880],['Embassy Tech Village (ORR)',12.9300,77.6900],
+['Marathahalli',12.9569,77.7011],['Brookefield',12.9660,77.7180],['Whitefield (ITPL)',12.9855,77.7310],['Hoodi',12.9920,77.7160],
+['Phoenix Marketcity, Whitefield',12.9970,77.6960],['KR Puram',13.0076,77.6950],['Bagmane Tech Park (CV Raman Nagar)',12.9810,77.6620],
+['Banaswadi',13.0141,77.6518],['Hennur',13.0262,77.6400],['Manyata Tech Park',13.0475,77.6205],['Nagawara',13.0440,77.6210],
+['Hebbal',13.0358,77.5970],['RT Nagar',13.0220,77.5950],['Yelahanka',13.1005,77.5963],['Sadashivanagar',13.0068,77.5813],
+['Malleshwaram',13.0031,77.5643],['Rajajinagar',12.9910,77.5550],['Orion Mall (Brigade Gateway)',13.0110,77.5550],['Yeshwanthpur',13.0285,77.5409],
+['Peenya',13.0285,77.5197],['Vijayanagar',12.9719,77.5370],['Kengeri',12.9081,77.4826],['Bengaluru Cantonment Station',12.9938,77.5980],
+['Devanahalli',13.2470,77.7130]
+];
+const CITIES = {
+  mumbai: {id:'mumbai', name:'Mumbai', center:[19.076, 72.8777], rates:MUM_RATES, places:MUM_PLACES, nightMeter:1.25, eg:['Andheri Station', 'BKC'],
+    note:'Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km, bike taxi ₹15 then ₹10.27/km. App prices are tuned with real Uber, Ola and Rapido fares, and change with demand, tolls, waiting and offers. Street meters charge 25% extra from midnight to 5 am.'},
+  bengaluru: {id:'bengaluru', name:'Bengaluru', center:[12.9716, 77.5946], rates:BLR_RATES, places:BLR_PLACES, nightMeter:1.5, eg:['Koramangala', 'MG Road'],
+    note:'Estimates use the official Bengaluru rate cards: auto ₹36 for the first 2 km then ₹18/km (50% extra at night), cabs ₹100 for the first 4 km then ₹24/km (small cars), ₹28/km (mid-size) and ₹32/km (premium). Bike taxis have no official rate card. App prices are early estimates built from these rates and real Mumbai app prices, until real Bengaluru prices are added.'}
+};
+let CITY = CITIES.mumbai, RATES = MUM_RATES, PLACES = MUM_PLACES;
+
 // ===================================
 
 const $ = id => document.getElementById(id);
@@ -486,14 +529,14 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 $('upd').textContent = UPDATED;
-$('places').innerHTML = PLACES.map(p => '<option value="' + esc(p[0]) + '">').join('');
 
 let here = null; // [label, lat, lng] from the phone's GPS
 const find = v => { if (here && v.trim() === here[0]) return here; v = v.trim().toLowerCase(); return PLACES.find(p => p[0].toLowerCase() === v) || PLACES.find(p => v.length > 2 && p[0].toLowerCase().includes(v)); };
 const hav = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1]-a[1]), dLo = r(b[2]-a[2]);
   const h = Math.sin(dLa/2)**2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLo/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); };
-const fare = (rate, km) => { const r = RATES[rate]; return km <= r.minKm ? r.min : r.min + (km - r.minKm) * r.perKm; };
-const period = w => { if (w !== 'now') return w; const h = new Date().getHours();
+const fareWith = (rates, cls, km) => { const r = rates[cls]; return km <= r.minKm ? r.min : r.min + (km - r.minKm) * r.perKm; };
+const fare = (cls, km) => fareWith(RATES, cls, km);
+const period = w => { if (w !== 'now') return w; let h = new Date().getHours(); try{ h = +new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata'}).format(new Date()); }catch(e){}
   return h < 5 ? 'night' : ((h >= 8 && h < 11) || (h >= 17 && h < 21)) ? 'peak' : 'day'; };
 
 async function roadKm(a, b){ // live road distance where the network allows, else straight line x road factor
@@ -509,7 +552,7 @@ async function roadKm(a, b){ // live road distance where the network allows, els
 // Which area a point is in, for auto-rickshaw rules (Mumbai autos: Bandra/Sion to Mulund/Mankhurd/Bhayandar only)
 const SION = ['Sion', 19.0434, 72.8640];
 function zone(p){
-  if (!p) return null;
+  if (!p || CITY.id !== 'mumbai') return null;
   const [, la, lo] = p;
   if (la > 19.33) return 'Vasai-Virar';
   if (la > 19.26 && lo < 72.9) return 'mumbai';           // Mira-Bhayandar: Mumbai autos allowed up to Bhayandar
@@ -558,9 +601,13 @@ function personal(id){
 }
 function estimate(r, km, per){
   const cls = GROUPS.find(g => g.id === r.g).cls;
-  if (r.meter){ const v = fare(cls, km) * (per === 'night' ? NIGHT_METER : 1); return {normal: v, peak: v}; }
-  // morning-peak curve; short trips follow the government fare shape
-  const peakPrice = km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * fare(cls, km) / fare(cls, 12);
+  const nightM = per === 'night' ? CITY.nightMeter : 1;
+  if (r.meter){ const v = fare(cls, km) * nightM; return {normal: v, peak: v}; }
+  if (r.meterLike){ const v = (fare(r.meterLike, km) + (r.add || 0)) * nightM; return {normal: v, peak: v * 1.15}; }
+  // Mumbai morning-peak curve (short trips follow the fare-card shape), scaled to this city's rate card
+  const mum = k => fareWith(MUM_RATES, cls, k);
+  const ratio = CITY.id === 'mumbai' ? 1 : fare(cls, km) / mum(km);
+  const peakPrice = (km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * mum(km) / mum(12)) * ratio;
   const mult = per === 'peak' ? 1 : per === 'night' ? (r.n || NIGHT_APP[r.app]) : DAY_FACTOR;
   const v = peakPrice * mult;
   return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
@@ -667,7 +714,7 @@ function render(){
   const rule = autoRule(a, b);
   const groups = GROUPS.filter(g => g.id !== 'auto' || rule.ok);
   const island = zone(a) === 'island' || zone(b) === 'island';
-  const all = RIDES.filter(r => groups.some(g => g.id === r.g) && !(r.noIsland && island)).map(r => Object.assign({}, r, estimate(r, km, per)));
+  const all = RIDES.filter(r => (!r.only || r.only === CITY.id) && groups.some(g => g.id === r.g) && !(r.noIsland && island)).map(r => Object.assign({}, r, estimate(r, km, per)));
   const win = all.reduce((x, o) => o.normal < x.normal ? o : x, all[0]);
   // bars: cheapest app ride per group, plus the street meters
   const bars = [];
@@ -682,7 +729,8 @@ function render(){
   $('routeTitle').textContent = (a ? a[0] : 'Pickup') + ' → ' + (b ? b[0] : 'Drop');
   $('routeMeta').textContent = km.toFixed(1) + ' km · ' + src + ' · cab ~' + mins(sp) + ' min, bike ~' + mins(sp * 1.35) + ' min';
   $('best').innerHTML = 'Cheapest: ' + esc(rideName(win)) + ' <b>' + rs(win.normal) + '</b>' +
-    (per === 'peak' ? '<div class="small" style="color:inherit;font-weight:500">Busy time: prices are based on real morning-peak fares, which can include surge.</div>' : '');
+    (per === 'peak' ? '<div class="small" style="color:inherit;font-weight:500">Busy time: prices are based on real morning-peak fares, which can include surge.</div>' : '') +
+    (CITY.id !== 'mumbai' ? '<div class="small" style="color:inherit;font-weight:500">' + esc(CITY.name) + ' prices are early estimates from the official rate card. Real ' + esc(CITY.name) + ' screenshots will sharpen them.</div>' : '');
   $('bars').innerHTML = bars.map(o =>
     '<div class="bar' + (o.id === win.id ? ' win' : '') + '"><div class="top"><span>' + esc(o.label) + '</span><span>' + rs(o.normal) + '</span></div>' +
     '<div class="track"><i class="pk" style="width:' + (o.peak / max * 100).toFixed(1) + '%"></i><i class="nm" style="width:' + (o.normal / max * 100).toFixed(1) + '%"></i></div>' +
@@ -692,22 +740,22 @@ function render(){
   const drop = b ? b[0].replace(/^Current location \(near (.*)\)$/, '$1') : '';
   const row = r => { const p = personal(r.id);
     const hint = p ? '<div class="hint' + (p.pct < 0 ? ' good' : '') + '">You usually pay ' + (p.pct === 0 ? 'about the estimate' : Math.abs(p.pct) + '% ' + (p.pct < 0 ? 'less' : 'more')) + ' (' + p.n + ' ride' + (p.n > 1 ? 's' : '') + ')</div>'
-      : r.meter ? '<div class="hint">Hail on the street, pay by meter</div>' : r.rough ? '<div class="hint">Rough estimate, prices seen were mixed</div>' : '';
-    const btn = r.meter ? '<span></span>' : '<a href="' + esc(bookLink(r.app, a, b, r.g)) + '" target="_blank" rel="noopener"' + (r.app === 'rapido' && b ? ' data-copy="' + esc(drop) + '"' : '') + '>' + esc(APPS[r.app].name) + ' ↗</a>';
+      : r.meter ? '<div class="hint">Hail on the street, pay by meter</div>' : r.rough ? '<div class="hint">Rough estimate, prices seen were mixed</div>' : r.meterLike ? '<div class="hint">Meter fare' + (r.add ? ' + small booking fee' : '') + '</div>' : '';
+    const btn = r.meter ? '<span></span>' : '<a href="' + esc(bookLink(r.app, a, b, r.g)) + '" target="_blank" rel="noopener"' + ((r.app === 'rapido' || r.app === 'namma') && b ? ' data-copy="' + esc(drop) + '"' : '') + '>' + esc(APPS[r.app].name) + ' ↗</a>';
     return '<div class="app r3"><div><span class="at ' + r.app + '">' + esc(r.app === 'street' ? 'METER' : APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' + (r.id === win.id ? '<span class="cheap">Cheapest</span>' : '') + hint + '</div>' +
       '<span class="pr">' + rs(r.normal) + '</span>' + btn + '</div>'; };
   $('modes').innerHTML = groups.map(g => {
     const list = all.filter(r => r.g === g.id).sort((x, y) => x.normal - y.normal);
     return '<div class="mode"><h3>' + esc(g.name) + '</h3><div class="apps">' + list.map(row).join('') + '</div></div>';
-  }).join('') +
+  }).join('') + (CITY.id !== 'mumbai' ? '' :
     '<details class="mode"><summary>Rentals (hourly packages)</summary><div class="apps">' + RENTALS.map(r =>
       '<div class="app"><div><span class="at ' + r.app + '">' + esc(APPS[r.app].name.toUpperCase()) + '</span><b>' + esc(r.name) + '</b>' +
       r.pkgs.map(k => '<div class="hint">' + esc(k[0]) + ': <b>' + esc(k[1]) + '</b></div>').join('') + '</div>' +
-      '<a href="' + esc(bookLink(r.app, null, null)) + '" target="_blank" rel="noopener">' + esc(APPS[r.app].name) + ' ↗</a></div>').join('') + '</div></details>';
+      '<a href="' + esc(bookLink(r.app, null, null)) + '" target="_blank" rel="noopener">' + esc(APPS[r.app].name) + ' ↗</a></div>').join('') + '</div></details>');
   $('results').hidden = false; $('modesSec').hidden = false;
   drawMap(a, b, trip.line);
   $('logRoute').textContent = 'Logging for: ' + $('routeTitle').textContent + ' (' + km.toFixed(1) + ' km)';
-  store.set('chalokitna.last', {from: $('from').value, to: $('to').value, when: $('when').value});
+  store.set('chalokitna.last', {city: CITY.id, from: $('from').value, to: $('to').value, when: $('when').value});
 }
 
 $('tripForm').addEventListener('submit', async e => {
@@ -728,8 +776,15 @@ function useGps(quiet){
   if (!navigator.geolocation){ if (!quiet) note.textContent = 'Location isn\'t available on this device. Pick your area from the list.'; return; }
   if (!quiet) note.textContent = 'Finding your location…';
   navigator.geolocation.getCurrentPosition(pos => {
-    const {latitude: la, longitude: lo, accuracy} = pos.coords, n = nearest(la, lo);
-    if (n.d > 60){ note.textContent = 'You seem to be outside Mumbai. Pick a pickup area from the list.'; return; }
+    const {latitude: la, longitude: lo, accuracy} = pos.coords;
+    const nc = Object.values(CITIES).map(c => [c, hav(['', la, lo], ['', c.center[0], c.center[1]])]).sort((x, y) => x[1] - y[1])[0];
+    if (nc[1] > 70){ note.textContent = 'Safar covers Mumbai and Bengaluru for now. Pick a city and area from the list.'; return; }
+    if (nc[0] !== CITY){
+      let manual = false; try{ manual = sessionStorage.getItem('safar.manualCity') === '1'; }catch(e){}
+      if (quiet && manual) return;
+      setCity(nc[0].id); toast('Switched to ' + nc[0].name + ' based on your location');
+    }
+    const n = nearest(la, lo);
     here = ['Current location (near ' + n.p[0] + ')', +la.toFixed(5), +lo.toFixed(5)];
     $('from').value = here[0];
     note.textContent = 'Using your current location' + (accuracy > 300 ? ' (approximate, about ' + Math.round(accuracy) + ' m)' : '') + '. You can still type another area.';
@@ -737,6 +792,17 @@ function useGps(quiet){
   {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 }
 $('gps').addEventListener('click', () => useGps(false));
+function setCity(id){
+  CITY = CITIES[id] || CITIES.mumbai; RATES = CITY.rates; PLACES = CITY.places; here = null;
+  $('city').value = CITY.id;
+  $('places').innerHTML = PLACES.map(p => '<option value="' + esc(p[0]) + '">').join('');
+  $('from').placeholder = 'Pickup, e.g. ' + CITY.eg[0]; $('to').placeholder = 'Drop, e.g. ' + CITY.eg[1];
+  $('rateNote').textContent = CITY.note;
+  if (trip){ trip = null; $('from').value = ''; $('to').value = ''; $('km').value = ''; $('results').hidden = true; $('modesSec').hidden = true; }
+  $('gpsNote').textContent = 'Tap ⌖ to use your current location, or pick any area in ' + CITY.name + '.';
+  store.set('safar.city', CITY.id);
+}
+$('city').addEventListener('change', e => { try{ sessionStorage.setItem('safar.manualCity', '1'); }catch(err){} $('from').value = ''; $('to').value = ''; setCity(e.target.value); });
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 6000); }
 $('modes').addEventListener('click', e => { const l = e.target.closest('a[data-copy]'); if (!l) return;
   const d = l.dataset.copy;
@@ -781,8 +847,9 @@ $('offers').addEventListener('click', async e => { const c = e.target.closest('.
   try{ await navigator.clipboard.writeText(c.dataset.c); c.textContent = 'Copied'; }catch(err){ c.textContent = c.dataset.c; }
   setTimeout(() => { c.textContent = c.dataset.c; }, 1500); });
 
+setCity(store.get('safar.city', 'mumbai'));
 const last = store.get('chalokitna.last', null);
-if (last){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = last.when || 'now'; }
+if (last && (last.city || 'mumbai') === CITY.id){ $('from').value = /^Current location/.test(last.from || '') ? '' : (last.from || ''); $('to').value = last.to || ''; $('when').value = last.when || 'now'; }
 renderLog();
 // Fill pickup with current location automatically if the user already allowed it
 try{ navigator.permissions.query({name: 'geolocation'}).then(r => { if (r.state === 'granted') useGps(true); }).catch(() => {}); }catch(e){}
