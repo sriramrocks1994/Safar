@@ -222,6 +222,12 @@ header p{margin:0;font-size:14px;font-weight:500}
 .tr h3{margin:0;font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif}
 .tr .pr{font:700 24px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
 .tr .pr small{font-size:15px;color:var(--mut)}
+.tr.alt{margin-top:10px}
+.tr details summary{cursor:pointer;margin-top:6px;min-height:28px}
+.fcls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.fcls span{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.fcls small{display:block;color:var(--mut);font-size:12px}
+.fcls b{font:700 19px/1.1 "Barlow Condensed",Barlow,sans-serif}
 .tr .steps{margin:8px 0 0;padding-left:20px;display:grid;gap:4px;font-size:14px}
 .saved{list-style:none;padding:0;margin:10px 0 0}
 .saved li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
@@ -372,6 +378,8 @@ hi: {
 'No saved places yet. Save Home, Work or any building that isn\'t in the list.': 'अभी कोई जगह सेव नहीं। घर, ऑफ़िस या कोई भी बिल्डिंग सेव करें जो लिस्ट में नहीं है।',
 'Saved: {n}': 'सेव हुआ: {n}', 'Pinned spot near {n}': '{n} के पास चुनी जगह',
 'Share on WhatsApp': 'WhatsApp पर भेजें',
+'2nd class': 'सेकंड क्लास', '1st class': 'फ़र्स्ट क्लास', 'AC local': 'AC लोकल', 'Route': 'रास्ता', 'Includes Metro ticket {m}.': 'मेट्रो टिकट {m} शामिल है।',
+'AC locals run only on some trains, mostly on the Western and Central lines. Times and fares are estimates; check the station board before you travel.': 'AC लोकल कुछ ही ट्रेनों में चलती हैं, ज़्यादातर वेस्टर्न और सेंट्रल लाइन पर। समय और किराया अंदाज़ा है; जाने से पहले स्टेशन का बोर्ड देखें।',
 'Train & Metro': 'ट्रेन और मेट्रो', 'Local train': 'लोकल ट्रेन', 'Metro': 'मेट्रो',
 'about {m} min': 'लगभग {m} मिनट', 'Walk {m} min to {s}': '{s} तक {m} मिनट पैदल', 'Auto or bike ~{r} to {s}': '{s} तक ऑटो या बाइक ~{r}',
 'then walk {m} min': 'फिर {m} मिनट पैदल', 'then auto or bike ~{r} ({k} km)': 'फिर ऑटो या बाइक ~{r} ({k} किमी)',
@@ -423,6 +431,8 @@ mr: {
 'No saved places yet. Save Home, Work or any building that isn\'t in the list.': 'अजून कोणतंही ठिकाण सेव्ह नाही. घर, ऑफिस किंवा यादीत नसलेली कोणतीही इमारत सेव्ह करा.',
 'Saved: {n}': 'सेव्ह झालं: {n}', 'Pinned spot near {n}': '{n} जवळ निवडलेलं ठिकाण',
 'Share on WhatsApp': 'WhatsApp वर पाठवा',
+'2nd class': 'सेकंड क्लास', '1st class': 'फर्स्ट क्लास', 'AC local': 'AC लोकल', 'Route': 'मार्ग', 'Includes Metro ticket {m}.': 'मेट्रो तिकीट {m} धरलं आहे.',
+'AC locals run only on some trains, mostly on the Western and Central lines. Times and fares are estimates; check the station board before you travel.': 'AC लोकल काही ठराविक गाड्याच असतात, बहुतेक वेस्टर्न आणि सेंट्रल लाइनवर. वेळ आणि भाडं अंदाजे आहे; प्रवासाआधी स्टेशनचा बोर्ड पाहा.',
 'Train & Metro': 'ट्रेन आणि मेट्रो', 'Local train': 'लोकल ट्रेन', 'Metro': 'मेट्रो',
 'about {m} min': 'साधारण {m} मिनिटं', 'Walk {m} min to {s}': '{s} पर्यंत {m} मिनिटं चालत', 'Auto or bike ~{r} to {s}': '{s} पर्यंत रिक्षा किंवा बाइक ~{r}',
 'then walk {m} min': 'मग {m} मिनिटं चालत', 'then auto or bike ~{r} ({k} km)': 'मग रिक्षा किंवा बाइक ~{r} ({k} किमी)',
@@ -1291,20 +1301,25 @@ const TRANSIT = (() => {
   }
   const slab = (km, t) => { for (const [lim, f] of t) if (km <= lim) return f; return t[t.length - 1][1]; };
   const MMRDA = [[3, 10], [12, 20], [18, 30], [24, 40], [30, 50], [36, 60], [42, 70], [1e9, 80]];
+  // Mumbai local single tickets. Second class by distance; first class and AC local from the May 2022 fare charts.
+  const SECOND = [[10, 5], [35, 10], [55, 15], [80, 20], [110, 25], [1e9, 30]];
+  const FIRST = [[10, 25], [15, 40], [25, 60], [35, 85], [45, 90], [55, 95], [65, 100], [1e9, 105]];
+  const ACL = [[10, 35], [15, 50], [25, 70], [35, 95], [45, 100], [55, 105], [1e9, 115]];
   function fareOf(city, legs){
-    let fare = 0, run = null;
+    let fare = 0, metro = 0, trainKm = 0, first = 0, ac = 0, run = null;
     const flush = () => { if (!run) return;
-      const km = run.km, k = run.kind;
-      fare += k === 'train' ? slab(km, [[10, 5], [34, 10], [55, 15], [80, 20], [110, 25], [1e9, 30]])
-        : k === 'line1' ? slab(km, [[3, 10], [5, 20], [8, 30], [1e9, 40]])
-        : k === 'navi' ? slab(km, [[4, 10], [8, 20], [1e9, 30]]) : slab(km, MMRDA);
+      const km = run.km / 1.05, k = run.kind;   // route km include a small wiggle allowance; fares use track distance
+      if (k === 'train'){ trainKm += km; fare += slab(km, SECOND); first += slab(km, FIRST); ac += slab(km, ACL); }
+      else { const m = k === 'line1' ? slab(km, [[3, 10], [5, 20], [8, 30], [1e9, 40]])
+          : k === 'navi' ? slab(km, [[4, 10], [8, 20], [1e9, 30]]) : slab(km, MMRDA);
+        metro += m; fare += m; first += m; ac += m; }
       run = null; };
     legs.forEach(g => {
       const kind = g.mode === 'train' ? 'train' : /Navi Mumbai/.test(g.net) ? 'navi' : /^Metro Line 1\b/.test(g.line) ? 'line1' : /^Metro Line 3\b/.test(g.line) ? 'line3' : 'mmmocl';
       if (run && run.kind === kind) run.km += g.km; else { flush(); run = {kind, km: g.km}; }
     });
     flush();
-    return fare;
+    return {second: fare, first, ac, metro, trainKm};
   }
   function running(city, per, hourIST){
     // Mumbai locals: about 4 am to 1 am. Metros: about 6 am to 11 pm.
@@ -1313,12 +1328,12 @@ const TRANSIT = (() => {
     const h = hourIST;
     return {train: !(h >= 1 && h < 4), metro: !(h >= 23 || h < 6)};
   }
-  async function plan(city, a, b, per, hourIST){
+  async function plan(city, a, b, per, hourIST, only){
     if (!a || !b) return null;
     const g = await load(city);
     if (!g.L.length) return null;
     const run = running(city, per, hourIST);
-    const ok = l => run[l.m];
+    const ok = l => run[l.m] && (!only || l.m === only);
     const A = [a[1], a[2]], B = [b[1], b[2]];
     const access = s => { const d = hv(A, [s.lat, s.lng]) * 1.25; return d <= 1.3 ? {how: 'walk', km: d, min: d / 4.5 * 60} : {how: 'ride', km: d, min: d / 18 * 60 + 4}; };
     const egress = s => { const d = hv([s.lat, s.lng], B) * 1.25; return d <= 1.3 ? {how: 'walk', km: d, min: d / 4.5 * 60} : {how: 'ride', km: d, min: d / 18 * 60 + 4}; };
@@ -1367,7 +1382,8 @@ const TRANSIT = (() => {
     const rideKm = merged.reduce((s, l) => s + l.km, 0);
     if (rideKm < 1.2) return null;                           // not worth it
     const startSt0 = g.nodes[path[0]].s;
-    return {fare: fareOf(city, merged), mins: Math.round(best.tot), legs: merged.map(({lineObj, toSt, ...l}) => Object.assign(l, {km: +l.km.toFixed(1)})),
+    const fares = fareOf(city, merged);
+    return {fare: fares.second, fares, mins: Math.round(best.tot), legs: merged.map(({lineObj, toSt, ...l}) => Object.assign(l, {km: +l.km.toFixed(1)})),
       from: startSt0.name, walkA: start, walkB: best.eg, run};
   }
   return {plan, load};
@@ -1470,7 +1486,8 @@ function shareText(){
   const s = trip.shown, lines = [];
   lines.push('🚕 Safar – ' + (trip.a ? trip.a[0].replace(/^Current location \(near (.*)\)$/, 'near $1') : '') + ' → ' + (trip.b ? trip.b[0] : '') + ' (' + trip.km.toFixed(1) + ' km)');
   s.top.forEach(r => lines.push('• ' + r.label.replace(/^(.*?): (.*)$/, '$2 ($1)') + ': ' + rr(r) + (r.peak > band(r)[1] + 1 ? ' (up to ' + rs(r.peak) + ')' : '')));
-  if (trip.transit) lines.push('• ' + (trip.transit.legs.some(l => l.mode === 'train') ? 'Local train' : 'Metro') + ': ' + rs(trip.transit.fare) + ', about ' + trip.transit.mins + ' min');
+  if (trip.transit){ const tr = trip.transit, f = tr.fares, hasT = tr.legs.some(l => l.mode === 'train');
+    lines.push('• ' + (hasT ? 'Local train' : 'Metro') + ': ' + rs(f.second) + (hasT ? ' (1st class ' + rs(f.first) + ', AC local ' + rs(f.ac) + ')' : '') + ', about ' + tr.mins + ' min'); }
   lines.push('Cheapest: ' + s.win);
   lines.push(t('Estimates only. Check the app before you book.'));
   lines.push(location.origin + location.pathname.replace(/index\.html$/, ''));
@@ -1510,31 +1527,47 @@ async function renderTransit(){
   const box = $('transit'); const my = trip; box.innerHTML = '';
   if (!trip || !trip.a || !trip.b || CITY.id !== 'mumbai') { box.hidden = true; if (trip) trip.transit = null; return; }
   const per = $('when').value === 'peak' ? 'am' : $('when').value;
-  let plan = null;
-  try{ plan = await TRANSIT.plan(CITY.id, trip.a, trip.b, per, istHour()); }catch(e){ plan = null; }
+  let plans = [];
+  try{ plans = await Promise.all([undefined, 'train', 'metro'].map(o => TRANSIT.plan(CITY.id, trip.a, trip.b, per, istHour(), o))); }catch(e){ plans = []; }
   if (my !== trip) return;
-  trip.transit = plan && plan.legs.length ? plan : null;
+  // keep useful, distinct options (a short hop plus an auto on either end isn't worth it)
+  const seen = new Set();
+  const opts = plans.filter(p => p && p.legs.length).filter(p => {
+    const rideKm = p.legs.reduce((x, l) => x + l.km, 0);
+    if (rideKm < 3 && (p.walkA.how === 'ride' || p.walkB.how === 'ride')) return false;
+    const sig = p.legs.map(l => l.line + ':' + l.from + '>' + l.to).join('|');
+    if (seen.has(sig)) return false; seen.add(sig); return true;
+  }).sort((x, y) => x.mins - y.mins).filter((p, i, arr) => i === 0 || p.mins <= arr[0].mins * 1.5 + 10).slice(0, 3);
+  trip.transit = opts[0] || null;
   const h = istHour(), metroOff = h >= 23 || h < 6, trainOff = h >= 1 && h < 4;
   const closed = per === 'night' || (per === 'now' && trainOff && metroOff);
-  if (!plan){
+  if (!opts.length){
     if (closed){ box.hidden = false; box.innerHTML = '<div class="tr"><h3>🚆 ' + esc(t('Train & Metro')) + '</h3><p class="small" style="margin:4px 0 0">' + esc(t('Trains and Metro don\'t run at this hour.')) + ' ' + esc(t('Local trains stop from about 1 to 4 am; Metro runs about 6 am to 11 pm.')) + '</p></div>'; }
     else box.hidden = true;
     return;
   }
-  const rideKm = plan.legs.reduce((x, l) => x + l.km, 0);
-  if (rideKm < 3 && (plan.walkA.how === 'ride' || plan.walkB.how === 'ride')){ trip.transit = null; box.hidden = true; return; }
-  const hasTrain = plan.legs.some(l => l.mode === 'train');
-  const step = [];
-  const wA = plan.walkA, wB = plan.walkB;
-  step.push(wA.how === 'walk' ? t('Walk {m} min to {s}', {m: Math.max(1, Math.round(wA.min)), s: plan.from}) : t('Auto or bike ~{r} to {s}', {r: rs(shortRide(wA.km)), s: plan.from}));
-  plan.legs.forEach(l => step.push((l.mode === 'train' ? '🚆 ' : 'Ⓜ️ ') + t('{line}: {a} → {b}, {n} stops', {line: l.line, a: l.from, b: l.to, n: l.stops}).replace(/, 1 stops$/, ', 1 stop')));
-  step.push(wB.how === 'walk' ? t('then walk {m} min', {m: Math.max(1, Math.round(wB.min))}) : t('then auto or bike ~{r} ({k} km)', {r: rs(shortRide(wB.km)), k: wB.km.toFixed(1)}));
-  const extra = (wA.how === 'ride' ? shortRide(wA.km) : 0) + (wB.how === 'ride' ? shortRide(wB.km) : 0);
+  const card = (plan, i) => {
+    const hasTrain = plan.legs.some(l => l.mode === 'train'), hasMetro = plan.legs.some(l => l.mode !== 'train');
+    const title = hasTrain && hasMetro ? '🚆 ' + t('Local train') + ' + Ⓜ️ ' + t('Metro') : hasTrain ? '🚆 ' + t('Local train') : 'Ⓜ️ ' + t('Metro');
+    const wA = plan.walkA, wB = plan.walkB, f = plan.fares;
+    const step = [];
+    step.push(wA.how === 'walk' ? t('Walk {m} min to {s}', {m: Math.max(1, Math.round(wA.min)), s: plan.from}) : t('Auto or bike ~{r} to {s}', {r: rs(shortRide(wA.km)), s: plan.from}));
+    plan.legs.forEach(l => step.push((l.mode === 'train' ? '🚆 ' : 'Ⓜ️ ') + t('{line}: {a} → {b}, {n} stops', {line: l.line, a: l.from, b: l.to, n: l.stops}).replace(/, 1 stops$/, ', 1 stop')));
+    step.push(wB.how === 'walk' ? t('then walk {m} min', {m: Math.max(1, Math.round(wB.min))}) : t('then auto or bike ~{r} ({k} km)', {r: rs(shortRide(wB.km)), k: wB.km.toFixed(1)}));
+    const extra = (wA.how === 'ride' ? shortRide(wA.km) : 0) + (wB.how === 'ride' ? shortRide(wB.km) : 0);
+    const cls = hasTrain ? '<div class="fcls">' +
+        '<span><small>' + esc(t('2nd class')) + '</small><b>' + rs(f.second) + '</b></span>' +
+        '<span><small>' + esc(t('1st class')) + '</small><b>' + rs(f.first) + '</b></span>' +
+        '<span><small>' + esc(t('AC local')) + '</small><b>' + rs(f.ac) + '</b></span></div>' +
+        (hasMetro ? '<div class="small">' + esc(t('Includes Metro ticket {m}.', {m: rs(f.metro)})) + '</div>' : '')
+      : '';
+    return '<div class="tr' + (i ? ' alt' : '') + '"><div class="top"><h3>' + esc(title) + '</h3><span class="pr">' + rs(f.second) + (extra ? ' <small>+ ' + rs(extra) + ' ' + esc(t('Auto').toLowerCase()) + '</small>' : '') + '</span></div>' +
+      '<div class="small">' + esc(t('about {m} min', {m: plan.mins})) + (hasTrain ? '' : ' · ' + esc(t('Ticket {f}.', {f: rs(f.second)}))) + '</div>' + cls +
+      '<details' + (i ? '' : ' open') + '><summary class="small">' + esc(t('Route')) + '</summary><ol class="steps">' + step.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></details></div>';
+  };
   box.hidden = false;
-  box.innerHTML = '<div class="tr"><div class="top"><h3>' + (hasTrain ? '🚆 ' + esc(t('Local train')) : 'Ⓜ️ ' + esc(t('Metro'))) + '</h3><span class="pr">' + rs(plan.fare) + (extra ? ' <small>+ ' + rs(extra) + ' ' + esc(t('Auto').toLowerCase()) + '</small>' : '') + '</span></div>' +
-    '<div class="small">' + esc(t('about {m} min', {m: plan.mins})) + ' · ' + esc(hasTrain && CITY.id === 'mumbai' ? t('Ticket {f} (second class). AC local and first class cost more.', {f: rs(plan.fare)}) : t('Ticket {f}.', {f: rs(plan.fare)})) + '</div>' +
-    '<ol class="steps">' + step.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
-    '<p class="small" style="margin:6px 0 0">' + esc(t('Times and fares are estimates. Check the station board before you travel.')) + '</p></div>';
+  box.innerHTML = opts.map(card).join('') +
+    '<p class="small" style="margin:6px 0 0">' + esc(t('AC locals run only on some trains, mostly on the Western and Central lines. Times and fares are estimates; check the station board before you travel.')) + '</p>';
 }
 
 setCity(store.get('safar.city', 'mumbai'));
