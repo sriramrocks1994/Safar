@@ -21,19 +21,18 @@ jobs:
         run: |
           get(){ for u in "${@:2}"; do curl -sSfL --retry 3 --connect-timeout 30 -o $1 "$u" && return 0; echo "failed $u"; done; return 1; }
           get west.pbf https://download.openstreetmap.fr/extracts/asia/india/maharashtra-latest.osm.pbf https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf
-          get south.pbf https://download.openstreetmap.fr/extracts/asia/india/karnataka-latest.osm.pbf https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf
           ls -lh *.pbf
       - name: Cut cities and keep named places
         run: |
           F='nwr/amenity=cafe,restaurant,fast_food,bar,pub,ice_cream,food_court,cinema,theatre,arts_centre,hospital,clinic,college,university,school,bank,police,bus_station,marketplace,place_of_worship,community_centre,library,townhall,courthouse,post_office,fuel,events_venue,nightclub nwr/tourism=hotel,guest_house,hostel,motel,attraction,museum,gallery,viewpoint,zoo,theme_park,aquarium nwr/shop=mall,department_store,supermarket nwr/leisure=park,stadium,sports_centre,garden,golf_course,water_park,beach_resort nwr/aeroway=terminal,aerodrome nwr/railway=station nwr/natural=beach nwr/place=neighbourhood,suburb,quarter,locality nwr/historic nwr/office nwr/building'
-          for c in "mumbai west.pbf 72.75,18.85,73.35,19.50" "bengaluru south.pbf 77.35,12.75,77.85,13.25"; do
+          for c in "mumbai west.pbf 72.75,18.85,73.35,19.50"; do
             set -- $c
             osmium extract -b $3 $2 -o $1.pbf --overwrite
             osmium tags-filter $1.pbf $F -o $1-f.pbf --overwrite
             osmium tags-filter $1-f.pbf nwr/name -o $1-n.pbf --overwrite
             osmium export $1-n.pbf -f geojsonseq -o $1.geojsonseq --overwrite --geometry-types=point,linestring,polygon
           done
-      - run: python tools/build_places.py mumbai=mumbai.geojsonseq bengaluru=bengaluru.geojsonseq
+      - run: python tools/build_places.py mumbai=mumbai.geojsonseq
       - run: pip install -q osmium && python tools/build_transit.py mumbai=mumbai.pbf
       - run: |
           git config user.name "safar-bot"

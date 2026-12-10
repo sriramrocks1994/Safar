@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Safar – Mumbai & Bengaluru ride fares</title>
-<meta name="claude:search" content="Safar, a mobile fare comparison app for Mumbai and Bengaluru rides, with a city switch. Pick a pickup and drop point to see an animated route map and estimated Uber, Ola and Rapido bike, auto, cab, sedan and SUV prices side by side, with buttons to open each app. Black and taxi-yellow styling like a Mumbai kaali-peeli.">
+<title>Safar – Mumbai ride fares</title>
+<meta name="claude:search" content="Safar, a mobile fare comparison app for Mumbai rides. Pick a pickup and drop point to see an animated route map and estimated Uber, Ola and Rapido fares for bikes, autos and cabs, plus local train and Metro options.">
 <meta name="theme-color" content="#ffc72c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -104,7 +104,7 @@ header p{margin:0;font-size:14px;font-weight:500}
   <div class="wrap">
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg>
     <h1 style="flex:1">Safar</h1>
-    <label class="citybtn"><span class="sr">City</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></svg><select id="city" aria-label="City"><option value="mumbai">Mumbai</option><option value="bengaluru">Bengaluru</option></select></label>
+    <label class="citybtn" hidden style="display:none"><span class="sr">City</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></svg><select id="city" aria-label="City"><option value="mumbai">Mumbai</option></select></label>
     <label class="citybtn langbtn"><span class="sr">Language</span><select id="lang" aria-label="Language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></label>
     <p class="tag">All your rides in one place. Right fare, right time, right place.</p>
   </div>
@@ -337,7 +337,7 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 const I18N = {
 hi: {
 'All your rides in one place. Right fare, right time, right place.': 'सारी राइड्स एक जगह। सही किराया, सही समय, सही जगह।',
-'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 'Bengaluru': 'बेंगलुरु',
+'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कब', 'Leaving now': 'अभी निकलना है', 'Morning peak (8–11am)': 'सुबह की भीड़ (8–11 बजे)', 'Evening peak (5–9pm)': 'शाम की भीड़ (5–9 बजे)',
 'Off-peak daytime': 'दिन में, कम भीड़', 'Night (12–5am)': 'रात (12–5 बजे)', 'Distance (km) – optional': 'दूरी (किमी) – ज़रूरी नहीं', 'Auto': 'ऑटो',
 '⇅ Swap': '⇅ अदला-बदली', 'Compare fares': 'किराया तुलना करें', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
@@ -388,7 +388,7 @@ hi: {
 },
 mr: {
 'All your rides in one place. Right fare, right time, right place.': 'सगळ्या राइड्स एकाच ठिकाणी. योग्य भाडं, योग्य वेळ, योग्य ठिकाण.',
-'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 'Bengaluru': 'बेंगळुरू',
+'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कधी', 'Leaving now': 'आत्ता निघायचंय', 'Morning peak (8–11am)': 'सकाळची गर्दी (8–11)', 'Evening peak (5–9pm)': 'संध्याकाळची गर्दी (5–9)',
 'Off-peak daytime': 'दिवसा, कमी गर्दी', 'Night (12–5am)': 'रात्री (12–5)', 'Distance (km) – optional': 'अंतर (किमी) – गरज नसल्यास सोडा', 'Auto': 'रिक्षा',
 '⇅ Swap': '⇅ अदलाबदल', 'Compare fares': 'भाडी तुलना करा', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
@@ -466,13 +466,6 @@ const MUM_RATES = {
   cab:   {min:33, minKm:1.5, perKm:21.90}    // kaali-peeli meter
 };
 MUM_RATES.sedan = MUM_RATES.cab; MUM_RATES.xl = MUM_RATES.cab;
-const BLR_RATES = {
-  bike:  {min:15, minKm:1.5, perKm:10.27},  // no official bike-taxi rate in Karnataka: Mumbai's used
-  auto:  {min:36, minKm:2, perKm:18},       // Aug 2025 Bengaluru auto meter
-  cab:   {min:100, minKm:4, perKm:24},      // Karnataka uniform cab fare, cars under Rs 10 lakh
-  sedan: {min:115, minKm:4, perKm:28},      // Rs 10-15 lakh
-  xl:    {min:130, minKm:4, perKm:32}       // above Rs 15 lakh
-};
 const UPDATED = 'September 2026';
 const PEAK = 1.5, ROAD_FACTOR = 1.35;
 // Offers: replace these examples with real, current offers before launch.
@@ -749,28 +742,9 @@ const MUM_PLACES = [
 ['Bamandongri Station (Harbour)',19.0323,73.0444],
 ['Kharkopar Station (Harbour)',19.0247,73.0549]
 ];
-const BLR_PLACES = [
-['Kempegowda International Airport (KIA)',13.1986,77.7066],['Majestic (KSR City Station / Bus Stand)',12.9767,77.5713],['MG Road',12.9756,77.6066],
-['Brigade Road',12.9719,77.6070],['Commercial Street',12.9822,77.6083],['UB City',12.9717,77.5960],['Cubbon Park',12.9763,77.5929],
-['Vidhana Soudha',12.9796,77.5906],['Chinnaswamy Stadium',12.9788,77.5996],['Shivajinagar',12.9857,77.6057],['Frazer Town',12.9988,77.6131],
-['Ulsoor',12.9817,77.6286],['Indiranagar 100 Ft Road',12.9719,77.6412],['Domlur',12.9610,77.6387],['Old Airport Road (HAL)',12.9590,77.6600],
-['Koramangala',12.9352,77.6245],['HSR Layout',12.9116,77.6389],['BTM Layout',12.9166,77.6101],['Silk Board',12.9177,77.6238],
-['Jayanagar 4th Block',12.9250,77.5838],['JP Nagar',12.9063,77.5857],['Banashankari',12.9255,77.5468],['Basavanagudi',12.9406,77.5738],
-['Lalbagh',12.9507,77.5848],['Bannerghatta Road (Meenakshi Mall)',12.8760,77.5960],['Electronic City Phase 1',12.8452,77.6602],
-['Bellandur',12.9260,77.6762],['Sarjapur Road (Wipro)',12.9030,77.6880],['Embassy Tech Village (ORR)',12.9300,77.6900],
-['Marathahalli',12.9569,77.7011],['Brookefield',12.9660,77.7180],['Whitefield (ITPL)',12.9855,77.7310],['Hoodi',12.9920,77.7160],
-['Phoenix Marketcity, Whitefield',12.9970,77.6960],['KR Puram',13.0076,77.6950],['Bagmane Tech Park (CV Raman Nagar)',12.9810,77.6620],
-['Banaswadi',13.0141,77.6518],['Hennur',13.0262,77.6400],['Manyata Tech Park',13.0475,77.6205],['Nagawara',13.0440,77.6210],
-['Hebbal',13.0358,77.5970],['RT Nagar',13.0220,77.5950],['Yelahanka',13.1005,77.5963],['Sadashivanagar',13.0068,77.5813],
-['Malleshwaram',13.0031,77.5643],['Rajajinagar',12.9910,77.5550],['Orion Mall (Brigade Gateway)',13.0110,77.5550],['Yeshwanthpur',13.0285,77.5409],
-['Peenya',13.0285,77.5197],['Vijayanagar',12.9719,77.5370],['Kengeri',12.9081,77.4826],['Bengaluru Cantonment Station',12.9938,77.5980],
-['Devanahalli',13.2470,77.7130]
-];
 const CITIES = {
   mumbai: {id:'mumbai', name:'Mumbai', center:[19.076, 72.8777], rates:MUM_RATES, places:MUM_PLACES, nightMeter:1.25, eg:['Andheri Station', 'BKC'],
-    note:'Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km, bike taxi ₹15 then ₹10.27/km. App prices are tuned with real Uber, Ola and Rapido fares, and change with demand, tolls, waiting and offers. Street meters charge 25% extra from midnight to 5 am.'},
-  bengaluru: {id:'bengaluru', name:'Bengaluru', center:[12.9716, 77.5946], rates:BLR_RATES, places:BLR_PLACES, nightMeter:1.5, eg:['Koramangala', 'MG Road'],
-    note:'Estimates use the official Bengaluru rate cards: auto ₹36 for the first 2 km then ₹18/km (50% extra at night), cabs ₹100 for the first 4 km then ₹24/km (small cars), ₹28/km (mid-size) and ₹32/km (premium). Bike taxis have no official rate card. App prices are early estimates built from these rates and real Mumbai app prices, until real Bengaluru prices are added.'}
+    note:'Estimates use the official Mumbai rate cards: auto ₹27 for the first 1.5 km then ₹18.22/km, cab ₹33 then ₹21.90/km, bike taxi ₹15 then ₹10.27/km. App prices are tuned with real Uber, Ola and Rapido fares, and change with demand, tolls, waiting and offers. Street meters charge 25% extra from midnight to 5 am.'}
 };
 let CITY = CITIES.mumbai, RATES = MUM_RATES, PLACES = MUM_PLACES;
 
@@ -1060,7 +1034,7 @@ function useGps(quiet){
   navigator.geolocation.getCurrentPosition(pos => {
     const {latitude: la, longitude: lo, accuracy} = pos.coords;
     const nc = Object.values(CITIES).map(c => [c, hav(['', la, lo], ['', c.center[0], c.center[1]])]).sort((x, y) => x[1] - y[1])[0];
-    if (nc[1] > 70){ note.textContent = 'Safar covers Mumbai and Bengaluru for now. Pick a city and area from the list.'; return; }
+    if (nc[1] > 70){ note.textContent = 'Safar covers Mumbai for now. Pick your area from the list.'; return; }
     if (nc[0] !== CITY){
       let manual = false; try{ manual = sessionStorage.getItem('safar.manualCity') === '1'; }catch(e){}
       if (quiet && manual) return;
@@ -1077,7 +1051,7 @@ $('gps').addEventListener('click', () => useGps(false));
 // ----- Place search: local list + stations instantly, then any place from OpenStreetMap (Photon) -----
 const picked = new Map();   // label -> [label, lat, lng] chosen from online search
 try{ store.get('safar.recentPlaces', []).forEach(p => picked.set(p[0], p)); }catch(e){}
-const BBOX = {mumbai: [72.75, 18.85, 73.35, 19.50], bengaluru: [77.35, 12.75, 77.85, 13.25]};
+const BBOX = {mumbai: [72.75, 18.85, 73.35, 19.50]};
 const TYPE = {cafe:['☕','Café'], restaurant:['🍽️','Restaurant'], fast_food:['🍔','Fast food'], bar:['🍸','Bar'], pub:['🍺','Pub'], hotel:['🏨','Hotel'],
   guest_house:['🏨','Guest house'], cinema:['🎬','Cinema'], theatre:['🎭','Theatre'], mall:['🛍️','Mall'], supermarket:['🛒','Supermarket'], hospital:['🏥','Hospital'],
   clinic:['🏥','Clinic'], school:['🏫','School'], college:['🎓','College'], university:['🎓','University'], station:['🚉','Station'], aerodrome:['✈️','Airport'],
@@ -1311,10 +1285,6 @@ const TRANSIT = (() => {
   const slab = (km, t) => { for (const [lim, f] of t) if (km <= lim) return f; return t[t.length - 1][1]; };
   const MMRDA = [[3, 10], [12, 20], [18, 30], [24, 40], [30, 50], [36, 60], [42, 70], [1e9, 80]];
   function fareOf(city, legs){
-    if (city === 'bengaluru'){
-      const stops = legs.reduce((s, g) => s + g.stops, 0);     // BMRCL counts each station hop as 1 km
-      return slab(stops, [[2, 10], [4, 20], [6, 30], [8, 40], [10, 50], [15, 60], [20, 70], [25, 80], [1e9, 90]]);
-    }
     let fare = 0, run = null;
     const flush = () => { if (!run) return;
       const km = run.km, k = run.kind;
@@ -1538,7 +1508,7 @@ async function renderTransit(){
   if (my !== trip) return;
   trip.transit = plan && plan.legs.length ? plan : null;
   const h = istHour(), metroOff = h >= 23 || h < 6, trainOff = h >= 1 && h < 4;
-  const closed = per === 'night' || (per === 'now' && (CITY.id === 'bengaluru' ? metroOff : trainOff && metroOff));
+  const closed = per === 'night' || (per === 'now' && trainOff && metroOff);
   if (!plan){
     if (closed){ box.hidden = false; box.innerHTML = '<div class="tr"><h3>🚆 ' + esc(t('Train & Metro')) + '</h3><p class="small" style="margin:4px 0 0">' + esc(t('Trains and Metro don\'t run at this hour.')) + ' ' + esc(t('Local trains stop from about 1 to 4 am; Metro runs about 6 am to 11 pm.')) + '</p></div>'; }
     else box.hidden = true;

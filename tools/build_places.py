@@ -1,7 +1,7 @@
 """Download named places from OpenStreetMap (Overpass) and write compact data/<city>.json.
 Row format: [name, lat, lng, typeCode]. Map data (c) OpenStreetMap contributors, ODbL."""
 import json, sys, time, urllib.request, urllib.parse
-CITIES = {"mumbai": (18.85, 72.75, 19.50, 73.35), "bengaluru": (12.75, 77.35, 13.25, 77.85)}
+CITIES = {"mumbai": (18.85, 72.75, 19.50, 73.35)}
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
            "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 SEL = [('amenity', 'cafe|restaurant|fast_food|bar|pub|ice_cream|food_court|cinema|theatre|arts_centre|hospital|clinic|college|university|school|bank|police|bus_station|marketplace|place_of_worship|community_centre|library|townhall|courthouse|post_office|fuel|events_venue|nightclub'),
