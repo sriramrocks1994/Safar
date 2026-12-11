@@ -147,7 +147,7 @@ header p{margin:0;font-size:14px;font-weight:500}
     <div class="field"><span class="dot b"></span><div class="inp"><input id="to" placeholder="Drop, e.g. BKC" aria-label="Drop" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sug-to" aria-expanded="false"><div class="sugg" id="sug-to" role="listbox" hidden></div></div></div>
     <div class="row2">
       <label><span class="small">When</span>
-        <select id="when"><option value="now">Leaving now</option><option value="am">Morning peak (8–11am)</option><option value="pm">Evening peak (5–9pm)</option><option value="day">Off-peak daytime</option><option value="night">Night (12–5am)</option></select></label>
+        <select id="when"><option value="now">Leaving now</option><option value="am">Morning peak (8–11am)</option><option value="pm">Evening peak (5–9pm)</option><option value="day">Off-peak daytime</option><option value="late">Late evening (9pm–12am)</option><option value="night">Night (12–5am)</option></select></label>
       <label><span class="small">Distance (km) – optional</span><input id="km" type="number" inputmode="decimal" min="0.5" max="80" step="0.1" placeholder="Auto"></label>
     </div>
     <div class="row2">
@@ -358,7 +358,7 @@ hi: {
 'All your rides in one place. Right fare, right time, right place.': 'सारी राइड्स एक जगह। सही किराया, सही समय, सही जगह।',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कब', 'Leaving now': 'अभी निकलना है', 'Morning peak (8–11am)': 'सुबह की भीड़ (8–11 बजे)', 'Evening peak (5–9pm)': 'शाम की भीड़ (5–9 बजे)',
-'Off-peak daytime': 'दिन में, कम भीड़', 'Night (12–5am)': 'रात (12–5 बजे)', 'Distance (km) – optional': 'दूरी (किमी) – ज़रूरी नहीं', 'Auto': 'ऑटो',
+'Off-peak daytime': 'दिन में, कम भीड़', 'Late evening (9pm–12am)': 'देर शाम (9–12 बजे)', 'Night (12–5am)': 'रात (12–5 बजे)', 'Distance (km) – optional': 'दूरी (किमी) – ज़रूरी नहीं', 'Auto': 'ऑटो',
 '⇅ Swap': '⇅ अदला-बदली', 'Compare fares': 'किराया तुलना करें', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
 'Use my current location': 'मेरी अभी की लोकेशन', 'Tap ⌖ to use your current location, or pick any area in {city}.': 'अपनी अभी की लोकेशन के लिए ⌖ दबाएँ, या {city} का कोई भी इलाका चुनें।',
 'Pickup, e.g. {x}': 'पिकअप, जैसे {x}', 'Drop, e.g. {x}': 'ड्रॉप, जैसे {x}',
@@ -411,7 +411,7 @@ mr: {
 'All your rides in one place. Right fare, right time, right place.': 'सगळ्या राइड्स एकाच ठिकाणी. योग्य भाडं, योग्य वेळ, योग्य ठिकाण.',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कधी', 'Leaving now': 'आत्ता निघायचंय', 'Morning peak (8–11am)': 'सकाळची गर्दी (8–11)', 'Evening peak (5–9pm)': 'संध्याकाळची गर्दी (5–9)',
-'Off-peak daytime': 'दिवसा, कमी गर्दी', 'Night (12–5am)': 'रात्री (12–5)', 'Distance (km) – optional': 'अंतर (किमी) – गरज नसल्यास सोडा', 'Auto': 'रिक्षा',
+'Off-peak daytime': 'दिवसा, कमी गर्दी', 'Late evening (9pm–12am)': 'उशिरा संध्याकाळ (9–12)', 'Night (12–5am)': 'रात्री (12–5)', 'Distance (km) – optional': 'अंतर (किमी) – गरज नसल्यास सोडा', 'Auto': 'रिक्षा',
 '⇅ Swap': '⇅ अदलाबदल', 'Compare fares': 'भाडी तुलना करा', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
 'Use my current location': 'माझं आत्ताचं ठिकाण', 'Tap ⌖ to use your current location, or pick any area in {city}.': 'आत्ताच्या ठिकाणासाठी ⌖ दाबा, किंवा {city}मधला कोणताही भाग निवडा.',
 'Pickup, e.g. {x}': 'पिकअप, उदा. {x}', 'Drop, e.g. {x}': 'ड्रॉप, उदा. {x}',
@@ -515,39 +515,39 @@ const GROUPS = [
 // to T1/T2 airport, Pali Hill and Gateway of India; night = Wed 12:30 am to Dadar.
 // n = night price and e = evening-peak price, compared with morning peak (from real data where seen; Uber e includes its usual evening surge).
 const RIDES = [
-  {id:'rp-bike', d:0.78,  app:'rapido', g:'bike',  name:'Bike', c:51.83, p:0.551, e:0.91, n:0.74},
-  {id:'rp-bikew', d:0.78, app:'rapido', g:'bike',  name:'Bike Rated by Women', c:51.83, p:0.551, e:0.91, n:0.74},
-  {id:'rp-scoot', d:0.78, app:'rapido', g:'bike',  name:'Scooty', c:57.04, p:0.554, e:0.91, n:0.74},
-  {id:'ub-saver', d:0.86, app:'uber',   g:'bike',  name:'Bike Saver', c:19.821, p:0.877, e:1.16, n:0.94},
-  {id:'ub-moto', d:0.88,  app:'uber',   g:'bike',  name:'Bike', c:26.565, p:0.814, e:1.15, n:0.94},
-  {id:'ub-scoot', d:0.88, app:'uber',   g:'bike',  name:'Scooty', c:27.928, p:0.814, e:1.15, n:0.94},
-  {id:'ol-bike', d:1.18,  app:'ola',    g:'bike',  name:'Bike', c:35.04, p:0.661, e:1.11, n:0.98, noIsland:true},
-  {id:'rp-auto', d:1.02,  app:'rapido', g:'auto',  name:'Auto', c:19.855, p:0.948, e:1.23, n:1.07},
-  {id:'ol-auto', d:1.08,  app:'ola',    g:'auto',  name:'Auto', c:25.511, p:0.900, e:1.01, n:1.4},
-  {id:'ub-auto', d:0.76,  app:'uber',   g:'auto',  name:'Auto', c:40.524, p:0.786, e:1.1, n:0.84, rough:true},
-  {id:'rp-autop', d:1.02, app:'rapido', g:'auto',  name:'Auto Priority', c:21.414, p:1.015, e:1.24, n:1.27},
+  {id:'rp-bike', l:0.74, d:0.78,  app:'rapido', g:'bike',  name:'Bike', c:51.83, p:0.551, e:0.91, n:0.74},
+  {id:'rp-bikew', l:0.74, d:0.78, app:'rapido', g:'bike',  name:'Bike Rated by Women', c:51.83, p:0.551, e:0.91, n:0.74},
+  {id:'rp-scoot', l:0.74, d:0.78, app:'rapido', g:'bike',  name:'Scooty', c:57.04, p:0.554, e:0.91, n:0.74},
+  {id:'ub-saver', l:0.86, d:0.86, app:'uber',   g:'bike',  name:'Bike Saver', c:19.821, p:0.877, e:1.16, n:0.94},
+  {id:'ub-moto', l:0.85, d:0.88,  app:'uber',   g:'bike',  name:'Bike', c:26.565, p:0.814, e:1.15, n:0.94},
+  {id:'ub-scoot', l:0.88, d:0.88, app:'uber',   g:'bike',  name:'Scooty', c:27.928, p:0.814, e:1.15, n:0.94},
+  {id:'ol-bike', l:1, d:1.18,  app:'ola',    g:'bike',  name:'Bike', c:35.04, p:0.661, e:1.11, n:0.98, noIsland:true},
+  {id:'rp-auto', l:0.92, d:1.02,  app:'rapido', g:'auto',  name:'Auto', c:19.855, p:0.948, e:1.23, n:1.07},
+  {id:'ol-auto', l:0.94, d:1.08,  app:'ola',    g:'auto',  name:'Auto', c:25.511, p:0.900, e:1.01, n:1.4},
+  {id:'ub-auto', l:0.77, d:0.76,  app:'uber',   g:'auto',  name:'Auto', c:40.524, p:0.786, e:1.1, n:0.84, rough:true},
+  {id:'rp-autop', l:1.06, d:1.02, app:'rapido', g:'auto',  name:'Auto Priority', c:21.414, p:1.015, e:1.24, n:1.27},
   {id:'st-auto',  app:'street', g:'auto',  name:'Street auto (meter)', meter:true},
-  {id:'ol-mini', d:1.01,  app:'ola',    g:'cab',   name:'Mini', c:37.506, p:0.820, e:1.06, n:0.98},
-  {id:'ub-go', d:0.75,    app:'uber',   g:'cab',   name:'Uber Go', c:55.932, p:0.746, e:1.53, n:0.75},
-  {id:'rp-eco', d:0.92,   app:'rapido', g:'cab',   name:'Cab Economy', c:91.433, p:0.593, e:0.99, n:0.82},
-  {only:'mumbai', id:'ub-taxi', d:0.96,  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:27.016, p:0.955, e:1.13, n:1.01},
-  {id:'ol-prio', d:0.88,  app:'ola',    g:'cab',   name:'Priority', c:99.844, p:0.581, e:1.11, n:0.88},
-  {id:'ub-gop', d:0.82,   app:'uber',   g:'cab',   name:'Go Priority', c:69.695, p:0.694, e:1.62, n:0.81},
-  {id:'rp-prio', d:1.05,  app:'rapido', g:'cab',   name:'Cab Priority', c:101.045, p:0.593, e:1.04, n:0.89},
+  {id:'ol-mini', l:1.06, d:1.01,  app:'ola',    g:'cab',   name:'Mini', c:37.506, p:0.820, e:1.06, n:0.98},
+  {id:'ub-go', l:0.77, d:0.75,    app:'uber',   g:'cab',   name:'Uber Go', c:55.932, p:0.746, e:1.53, n:0.75},
+  {id:'rp-eco', l:0.83, d:0.92,   app:'rapido', g:'cab',   name:'Cab Economy', c:91.433, p:0.593, e:0.99, n:0.82},
+  {only:'mumbai', id:'ub-taxi', l:0.95, d:0.96,  app:'uber',   g:'cab',   name:'Uber Taxi (non-AC)', c:27.016, p:0.955, e:1.13, n:1.01},
+  {id:'ol-prio', l:1.05, d:0.88,  app:'ola',    g:'cab',   name:'Priority', c:99.844, p:0.581, e:1.11, n:0.88},
+  {id:'ub-gop', l:0.82, d:0.82,   app:'uber',   g:'cab',   name:'Go Priority', c:69.695, p:0.694, e:1.62, n:0.81},
+  {id:'rp-prio', l:0.85, d:1.05,  app:'rapido', g:'cab',   name:'Cab Priority', c:101.045, p:0.593, e:1.04, n:0.89},
   {only:'mumbai', id:'st-taxi',  app:'street', g:'cab',   name:'Kaali-peeli taxi (meter)', meter:true},
-  {id:'ub-gosed', d:0.8, app:'uber',   g:'sedan', name:'Go Sedan', c:85.732, p:0.615, e:1.65, n:0.77},
-  {id:'ol-sedan', d:0.88, app:'ola',    g:'sedan', name:'Prime Sedan', c:96.911, p:0.596, e:1.14, n:0.92},
-  {id:'ub-prem', d:0.76,  app:'uber',   g:'sedan', name:'Premier AC', c:82.738, p:0.664, e:1.65, n:0.76},
-  {id:'rp-sedan', d:1.03, app:'rapido', g:'sedan', name:'Cab Sedan', c:99.229, p:0.604, e:0.99, n:0.88},
-  {id:'ol-plus', d:0.83,  app:'ola',    g:'sedan', name:'Prime Plus', c:111.448, p:0.579, e:1.16, n:0.92},
-  {id:'rp-premi', d:1.04, app:'rapido', g:'sedan', name:'Cab Premium', c:153.333, p:0.491, e:0.99, n:0.92},
+  {id:'ub-gosed', l:0.77, d:0.8, app:'uber',   g:'sedan', name:'Go Sedan', c:85.732, p:0.615, e:1.65, n:0.77},
+  {id:'ol-sedan', l:1.12, d:0.88, app:'ola',    g:'sedan', name:'Prime Sedan', c:96.911, p:0.596, e:1.14, n:0.92},
+  {id:'ub-prem', l:0.78, d:0.76,  app:'uber',   g:'sedan', name:'Premier AC', c:82.738, p:0.664, e:1.65, n:0.76},
+  {id:'rp-sedan', l:0.82, d:1.03, app:'rapido', g:'sedan', name:'Cab Sedan', c:99.229, p:0.604, e:0.99, n:0.88},
+  {id:'ol-plus', l:1.13, d:0.83,  app:'ola',    g:'sedan', name:'Prime Plus', c:111.448, p:0.579, e:1.16, n:0.92},
+  {id:'rp-premi', l:0.87, d:1.04, app:'rapido', g:'sedan', name:'Cab Premium', c:153.333, p:0.491, e:0.99, n:0.92},
   {id:'ub-elec', d:0.74,  app:'uber',   g:'sedan', name:'Electric', c:24.86, p:1.084, e:1.88, n:0.77},
-  {id:'ub-xl', d:0.76,    app:'uber',   g:'xl',    name:'UberXL', c:134.701, p:0.545, e:1.81, n:0.84},
-  {id:'ol-suv', d:0.74,   app:'ola',    g:'xl',    name:'Prime SUV', c:128.449, p:0.595, e:1.17, n:0.92},
-  {id:'ub-pxl', d:0.84,   app:'uber',   g:'xl',    name:'Premier XL', c:132.767, p:0.560, e:1.33, n:0.9},
-  {id:'rp-xl', d:1.06,    app:'rapido', g:'xl',    name:'Cab XL', c:155.515, p:0.556, e:1.02, n:0.92},
-  {id:'ub-black', d:0.85, app:'uber',   g:'xl',    name:'Black', c:63.82, p:0.887, e:1.87, n:0.81},
-  {only:'mumbai', id:'ub-pet', d:1.1,   app:'uber',   g:'xl',    name:'Uber Pet', c:308.147, p:0.363, e:1.0, n:0.82}
+  {id:'ub-xl', l:0.83, d:0.76,    app:'uber',   g:'xl',    name:'UberXL', c:134.701, p:0.545, e:1.81, n:0.84},
+  {id:'ol-suv', l:1.14, d:0.74,   app:'ola',    g:'xl',    name:'Prime SUV', c:128.449, p:0.595, e:1.17, n:0.92},
+  {id:'ub-pxl', l:0.8, d:0.84,   app:'uber',   g:'xl',    name:'Premier XL', c:132.767, p:0.560, e:1.33, n:0.9},
+  {id:'rp-xl', l:0.87, d:1.06,    app:'rapido', g:'xl',    name:'Cab XL', c:155.515, p:0.556, e:1.02, n:0.92},
+  {id:'ub-black', l:0.83, d:0.85, app:'uber',   g:'xl',    name:'Black', c:63.82, p:0.887, e:1.87, n:0.81},
+  {only:'mumbai', id:'ub-pet', l:0.68, d:1.1,   app:'uber',   g:'xl',    name:'Uber Pet', c:308.147, p:0.363, e:1.0, n:0.82}
 ];
 const NIGHT_APP = {rapido:0.85, ola:0.95, uber:0.85}; // used when a ride has no night price yet (tuned 11 Dec 2026, midnight fares)
 const EVE_APP = {rapido:1.04, ola:1.11, uber:1.43};   // evening peak vs morning peak (Thu 10 Dec 2026, 6:20–7:06 pm)
@@ -799,7 +799,7 @@ const hav = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1]
 const fareWith = (rates, cls, km) => { const r = rates[cls]; return km <= r.minKm ? r.min : r.min + (km - r.minKm) * r.perKm; };
 const fare = (cls, km) => fareWith(RATES, cls, km);
 const period = w => { if (w !== 'now') return w; let h = new Date().getHours(); try{ h = +new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata'}).format(new Date()); }catch(e){}
-  return h < 5 ? 'night' : (h >= 8 && h < 11) ? 'am' : (h >= 17 && h < 21) ? 'pm' : 'day'; };
+  return h < 5 ? 'night' : (h >= 8 && h < 11) ? 'am' : (h >= 17 && h < 21) ? 'pm' : h >= 21 ? 'late' : 'day'; };
 
 async function roadKm(a, b){ // live road distance where the network allows, else straight line x road factor
   try{
@@ -872,7 +872,7 @@ function estimate(r, km, per){
   const mum = k => fareWith(MUM_RATES, cls, k);
   const ratio = CITY.id === 'mumbai' ? 1 : fare(cls, km) / mum(km);
   const peakPrice = (km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * mum(km) / mum(12)) * ratio;
-  const mult = per === 'am' ? 1 : per === 'pm' ? (r.e || EVE_APP[r.app]) : per === 'night' ? (r.n || NIGHT_APP[r.app]) : (r.d || DAY_FACTOR);
+  const mult = per === 'am' ? 1 : per === 'pm' ? (r.e || EVE_APP[r.app]) : per === 'night' ? (r.n || NIGHT_APP[r.app]) : per === 'late' ? (r.l || r.d || DAY_FACTOR) : (r.d || DAY_FACTOR);
   const v = peakPrice * mult;
   return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
 }
