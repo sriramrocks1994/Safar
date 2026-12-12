@@ -122,6 +122,7 @@ header p{margin:0;font-size:14px;font-weight:500}
 .inp{position:relative}
 .sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:900;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:min(360px,55vh);overflow-y:auto;padding:4px}
 .sugg[hidden]{display:none}
+#iosTip[hidden]{display:none!important}
 .sugg button{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;width:100%;min-height:48px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .sugg button:hover,.sugg button.on{background:light-dark(#f3f1ea,#26262a)}
 .sugg .ic{font-size:18px;text-align:center}
@@ -140,6 +141,10 @@ header p{margin:0;font-size:14px;font-weight:500}
 </style>
 <main class="wrap">
 <section style="border:0;padding-top:16px">
+  <div id="iosTip" hidden style="display:flex;gap:10px;align-items:flex-start;background:#e8f1fb;color:#123a63;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.45">
+    <div style="flex:1"><b>Install Safar on your iPhone</b><br><span>Tap the Share button</span> <svg width="15" height="17" viewBox="0 0 15 17" aria-hidden="true" style="vertical-align:-2px"><path d="M7.5 1v10M4 4.5 7.5 1 11 4.5M3 7H1.5v8.5h12V7H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>, then “Add to Home Screen”. Safar then opens full screen, like any other app.</span></div>
+    <button type="button" id="iosTipX" aria-label="Close" style="border:0;background:none;color:inherit;font-size:20px;line-height:1;padding:0 2px;cursor:pointer">×</button>
+  </div>
   <form class="trip" id="tripForm" autocomplete="off">
     <div class="field loc"><span class="dot"></span><div class="inp"><input id="from" placeholder="Pickup, e.g. Andheri Station" aria-label="Pickup" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sug-from" aria-expanded="false"><div class="sugg" id="sug-from" role="listbox" hidden></div></div><button type="button" class="gps" id="gps" aria-label="Use my current location" title="Use my current location"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button></div>
     <p class="small" id="gpsNote" style="margin:6px 0 0 32px">Tap ⌖ to use your current location, or pick any area.</p>
@@ -358,7 +363,7 @@ hi: {
 'All your rides in one place. Right fare, right time, right place.': 'सारी राइड्स एक जगह। सही किराया, सही समय, सही जगह।',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कब', 'Leaving now': 'अभी निकलना है', 'Morning peak (8–11am)': 'सुबह की भीड़ (8–11 बजे)', 'Evening peak (5–9pm)': 'शाम की भीड़ (5–9 बजे)',
-'Off-peak daytime': 'दिन में, कम भीड़', 'Late evening (9pm–12am)': 'देर शाम (9–12 बजे)', 'Night (12–5am)': 'रात (12–5 बजे)', 'Distance (km) – optional': 'दूरी (किमी) – ज़रूरी नहीं', 'Auto': 'ऑटो',
+'Off-peak daytime': 'दिन में, कम भीड़', 'Install Safar on your iPhone': 'Safar को अपने iPhone पर इंस्टॉल करें', 'Tap the Share button': 'Share बटन दबाएँ', ', then “Add to Home Screen”. Safar then opens full screen, like any other app.': ', फिर “Add to Home Screen” चुनें। Safar बाकी ऐप्स की तरह पूरी स्क्रीन पर खुलेगा।', 'Close': 'बंद करें', 'Late evening (9pm–12am)': 'देर शाम (9–12 बजे)', 'Night (12–5am)': 'रात (12–5 बजे)', 'Distance (km) – optional': 'दूरी (किमी) – ज़रूरी नहीं', 'Auto': 'ऑटो',
 '⇅ Swap': '⇅ अदला-बदली', 'Compare fares': 'किराया तुलना करें', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
 'Use my current location': 'मेरी अभी की लोकेशन', 'Tap ⌖ to use your current location, or pick any area in {city}.': 'अपनी अभी की लोकेशन के लिए ⌖ दबाएँ, या {city} का कोई भी इलाका चुनें।',
 'Pickup, e.g. {x}': 'पिकअप, जैसे {x}', 'Drop, e.g. {x}': 'ड्रॉप, जैसे {x}',
@@ -411,7 +416,7 @@ mr: {
 'All your rides in one place. Right fare, right time, right place.': 'सगळ्या राइड्स एकाच ठिकाणी. योग्य भाडं, योग्य वेळ, योग्य ठिकाण.',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कधी', 'Leaving now': 'आत्ता निघायचंय', 'Morning peak (8–11am)': 'सकाळची गर्दी (8–11)', 'Evening peak (5–9pm)': 'संध्याकाळची गर्दी (5–9)',
-'Off-peak daytime': 'दिवसा, कमी गर्दी', 'Late evening (9pm–12am)': 'उशिरा संध्याकाळ (9–12)', 'Night (12–5am)': 'रात्री (12–5)', 'Distance (km) – optional': 'अंतर (किमी) – गरज नसल्यास सोडा', 'Auto': 'रिक्षा',
+'Off-peak daytime': 'दिवसा, कमी गर्दी', 'Install Safar on your iPhone': 'Safar तुमच्या iPhone वर इंस्टॉल करा', 'Tap the Share button': 'Share बटण दाबा', ', then “Add to Home Screen”. Safar then opens full screen, like any other app.': ', मग “Add to Home Screen” निवडा. Safar इतर ॲप्सप्रमाणे पूर्ण स्क्रीनवर उघडेल.', 'Close': 'बंद करा', 'Late evening (9pm–12am)': 'उशिरा संध्याकाळ (9–12)', 'Night (12–5am)': 'रात्री (12–5)', 'Distance (km) – optional': 'अंतर (किमी) – गरज नसल्यास सोडा', 'Auto': 'रिक्षा',
 '⇅ Swap': '⇅ अदलाबदल', 'Compare fares': 'भाडी तुलना करा', 'Pickup': 'पिकअप', 'Drop': 'ड्रॉप',
 'Use my current location': 'माझं आत्ताचं ठिकाण', 'Tap ⌖ to use your current location, or pick any area in {city}.': 'आत्ताच्या ठिकाणासाठी ⌖ दाबा, किंवा {city}मधला कोणताही भाग निवडा.',
 'Pickup, e.g. {x}': 'पिकअप, उदा. {x}', 'Drop, e.g. {x}': 'ड्रॉप, उदा. {x}',
@@ -791,6 +796,12 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 $('upd').textContent = UPDATED;
+// iPhone/iPad: there is no install prompt, so show how to add Safar to the Home Screen (until closed or installed)
+(() => { const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!ios || installed || store.get('safar.iosTipClosed', false)) return;
+  $('iosTip').hidden = false;
+  $('iosTipX').addEventListener('click', () => { $('iosTip').hidden = true; store.set('safar.iosTipClosed', true); }); })();
 
 let here = null; // [label, lat, lng] from the phone's GPS
 const find = v => { if (here && v.trim() === here[0]) return here; const ex = picked.get(v.trim()); if (ex) return ex; v = v.trim().toLowerCase(); return PLACES.find(p => p[0].toLowerCase() === v) || PLACES.find(p => v.length > 2 && p[0].toLowerCase().includes(v)); };
