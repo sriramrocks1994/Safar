@@ -560,6 +560,8 @@ const RIDES = [
 ];
 const NIGHT_APP = {rapido:0.85, ola:0.95, uber:0.85}; // used when a ride has no night price yet (tuned 11 Dec 2026, midnight fares)
 const EVE_APP = {rapido:1.04, ola:1.11, uber:1.43};   // evening peak vs morning peak (Thu 10 Dec 2026, 6:20–7:06 pm)
+// Saturday ~11:50 pm vs weekday late evening, per app (Andheri W trip, 12 Dec 2026)
+const WKND_LATE = {uber: 1.11, rapido: 0.96, ola: 1.08};
 const DAY_FACTOR = 0.88;   // off-peak daytime fallback; per-ride d values come from afternoon fares (11 Dec, 3:45 pm)
 // Hourly packages (prices seen Dec 2026; higher ranges are evening surge)
 const RENTALS = [
@@ -905,7 +907,7 @@ function estimate(r, km, per){
   const mum = k => fareWith(MUM_RATES, cls, k);
   const ratio = CITY.id === 'mumbai' ? 1 : fare(cls, km) / mum(km);
   const peakPrice = (km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * mum(km) / mum(12)) * ratio;
-  const mult = per === 'am' ? 1 : per === 'pm' ? ($('when').value === 'now' && weekendIST() && r.we ? r.we : (r.e || EVE_APP[r.app])) : per === 'night' ? (r.n || NIGHT_APP[r.app]) : per === 'late' ? (r.l || r.d || DAY_FACTOR) : (r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.w || 1) : 1);
+  const mult = per === 'am' ? 1 : per === 'pm' ? ($('when').value === 'now' && weekendIST() && r.we ? r.we : (r.e || EVE_APP[r.app])) : per === 'night' ? (r.n || NIGHT_APP[r.app]) : per === 'late' ? (r.l || r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (WKND_LATE[r.app] || 1) : 1) : (r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.w || 1) : 1);
   const v = peakPrice * mult;
   return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
 }
