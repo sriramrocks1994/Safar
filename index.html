@@ -260,6 +260,7 @@ header p{margin:0;font-size:14px;font-weight:500}
   <div class="sheet">
   <div class="sum"><h2 id="routeTitle">Your trip</h2><span class="small" id="routeMeta"></span></div>
   <div class="best" id="best"></div>
+  <p class="small" style="margin:6px 0 0">Estimates only. Check the app before you book.</p>
   <p class="best note-blue" id="rain" hidden style="background:#e8f1fb;color:#123a63;font-weight:500"></p>
   <p class="best" id="autoNote" hidden style="background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500"></p>
   <div class="bars" id="bars"></div>
@@ -502,8 +503,8 @@ const UPDATED = 'September 2026';
 const PEAK = 1.5, ROAD_FACTOR = 1.35;
 // Offers: replace these examples with real, current offers before launch.
 const OFFERS = [
-  // Real offers seen in the apps. Remove when they expire.
-  {app:'Rapido', text:'Free first auto ride with code FREERIDE (you still pay the minimum base fare; T&C apply). Seen 10 Dec 2026.', code:'FREERIDE'}
+  // Real offers seen in the apps. Each hides itself after `until` (YYYY-MM-DD), so a stale code is never shown.
+  {app:'Rapido', text:'Free first auto ride with code FREERIDE (you still pay the minimum base fare; T&C apply). Seen 10 Dec 2026.', code:'FREERIDE', until:'2026-12-24'}
 ];
 const APPS = {
   uber:   {name:'Uber',   pkg:'com.ubercab'},
@@ -1347,7 +1348,9 @@ $('logForm').addEventListener('submit', e => {
   store.set(logKey, rows.slice(-200)); $('lPaid').value = ''; renderLog();
 });
 
-$('offers').innerHTML = OFFERS.map(o => '<div class="offer"><div><span class="tag">' + esc(o.app) + '</span>' + esc(o.text) + '</div>' +
+const LIVE_OFFERS = OFFERS.filter(o => !o.until || new Date().toISOString().slice(0, 10) <= o.until);
+$('offers').closest('section').hidden = !LIVE_OFFERS.length;
+$('offers').innerHTML = LIVE_OFFERS.map(o => '<div class="offer"><div><span class="tag">' + esc(o.app) + '</span>' + esc(o.text) + '</div>' +
   (o.code ? '<button class="code" data-c="' + esc(o.code) + '">' + esc(o.code) + '</button>' : '<span></span>') + '</div>').join('');
 if (OFFERS.some(o => o.sample)) $('offerNote').textContent = 'These are examples only. Real, current offers will appear here once added.';
 $('offers').addEventListener('click', async e => { const c = e.target.closest('.code'); if (!c) return;
