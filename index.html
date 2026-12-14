@@ -900,6 +900,15 @@ function personal(id){
   const avg = rows.reduce((s, r) => s + r.paid / r.est, 0) / rows.length;
   return {pct: Math.round((avg - 1) * 100), n: rows.length};
 }
+// Minutes past midnight in Mumbai, and a blend weight near the 8 am, 11 am, 5 pm and 9 pm edges (not midnight)
+function edgeBlend(){
+  let m; try{ const f = new Intl.DateTimeFormat('en-GB', {hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata'}).formatToParts(new Date());
+    m = +f.find(x => x.type === 'hour').value * 60 + +f.find(x => x.type === 'minute').value; }catch(e){ const d = new Date(); m = d.getHours() * 60 + d.getMinutes(); }
+  for (const [h, a, b] of [[8, 'day', 'am'], [11, 'am', 'day'], [17, 'day', 'pm'], [21, 'pm', 'late']]){
+    const dt = m - h * 60; if (dt > -30 && dt < 30) return {a, b, t: (dt + 30) / 60};
+  }
+  return null;
+}
 function estimate(r, km, per){
   const cls = GROUPS.find(g => g.id === r.g).cls;
   const nightM = per === 'night' ? CITY.nightMeter : 1;
@@ -909,7 +918,11 @@ function estimate(r, km, per){
   const mum = k => fareWith(MUM_RATES, cls, k);
   const ratio = CITY.id === 'mumbai' ? 1 : fare(cls, km) / mum(km);
   const peakPrice = (km >= 12 ? r.c * km ** r.p : r.c * 12 ** r.p * mum(km) / mum(12)) * ratio;
-  const mult = per === 'am' ? 1 : per === 'pm' ? ($('when').value === 'now' && weekendIST() && r.we ? r.we : (r.e || EVE_APP[r.app])) : per === 'night' ? (r.n || NIGHT_APP[r.app]) : per === 'late' ? (r.l || r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.wl || WKND_LATE[r.app] || 1) : 1) : (r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.w || 1) : 1);
+  const multFor = p => p === 'am' ? 1 : p === 'pm' ? ($('when').value === 'now' && weekendIST() && r.we ? r.we : (r.e || EVE_APP[r.app])) : p === 'night' ? (r.n || NIGHT_APP[r.app]) : p === 'late' ? (r.l || r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.wl || WKND_LATE[r.app] || 1) : 1) : (r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.w || 1) : 1);
+  // prices don't jump at the stroke of the hour: within 30 min of a rush-hour edge, blend the two periods
+  // (14 Dec 2026: at 5:00 pm real fares sat between the afternoon and evening-rush prices)
+  const bl = $('when').value === 'now' ? edgeBlend() : null;
+  const mult = bl && bl.b === per ? multFor(bl.a) ** (1 - bl.t) * multFor(bl.b) ** bl.t : bl && bl.a === per ? multFor(bl.a) ** (1 - bl.t) * multFor(bl.b) ** bl.t : multFor(per);
   const v = peakPrice * mult;
   return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
 }
