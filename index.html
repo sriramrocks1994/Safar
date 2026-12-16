@@ -101,17 +101,37 @@ header h1{font-size:34px;margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 header p{margin:0;font-size:14px;font-weight:500}
 .check{height:10px;background:repeating-linear-gradient(90deg,#141414 0 10px,#ffc72c 10px 20px)}
+
+/* Festive look, 15 Dec to 2 Jan (Mumbai date); can be hidden */
+.fest-only{display:none}
+:root.festive .fest-only{display:block}
+.lights{position:relative;height:22px;margin-top:-2px;overflow:hidden;pointer-events:none}
+.lights svg{position:absolute;inset:0;width:100%;height:22px}
+.lights i{position:absolute;top:7px;width:8px;height:11px;border-radius:50% 50% 45% 45%;box-shadow:0 0 8px currentColor;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
+.santa{position:absolute;left:-7px;top:-12px;width:34px;height:26px;transform:rotate(-18deg)}
+.logo{position:relative;width:44px;height:44px;flex:none}
+.festbar{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;font-weight:600}
+.festbar span{flex:1}
+.festbar button{border:0;background:rgba(20,20,20,.12);color:var(--k);border-radius:999px;min-height:32px;padding:0 12px;font:inherit;font-size:13px}
+.snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.snow b{position:absolute;top:-8px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.9;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(130px) translateX(12px)}}
+header{position:relative}header .wrap{position:relative;z-index:1}
 </style>
 <header>
   <div class="wrap">
-    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg>
+    <span class="logo"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#141414"/><text x="22" y="31" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="27" fill="#ffc72c">₹</text></svg><svg class="santa fest-only" viewBox="0 0 34 26" aria-hidden="true"><path d="M4 20 C8 6 18 1 27 4 L31 13 C24 9 17 11 14 20 Z" fill="#d62828"/><rect x="2" y="18" width="16" height="6" rx="3" fill="#fff"/><circle cx="30.5" cy="14" r="3.5" fill="#fff"/></svg></span>
     <h1 style="flex:1">Safar</h1>
     <label class="citybtn" hidden style="display:none"><span class="sr">City</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></svg><select id="city" aria-label="City"><option value="mumbai">Mumbai</option></select></label>
     <button type="button" class="themebtn" id="themeBtn" aria-label="Theme: auto" title="Theme: auto"></button>
     <label class="citybtn langbtn"><span class="sr">Language</span><select id="lang" aria-label="Language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></label>
     <p class="tag">All your rides in one place. Right fare, right time, right place.</p>
+    <div class="festbar fest-only" style="flex-basis:100%"><span id="festMsg">Merry Christmas from Safar! 🎄</span><button type="button" id="festOff">Hide festive look</button></div>
   </div>
+  <div class="snow fest-only" id="snow" aria-hidden="true"></div>
   <div class="check"></div>
+  <div class="lights fest-only" id="lights" aria-hidden="true"></div>
 </header>
 
 <style>
@@ -365,6 +385,9 @@ details.mode summary{cursor:pointer;font:700 22px/1.1 "Barlow Condensed",Barlow,
 // ----- Languages: English, Hindi, Marathi. Keys are the English text. Brand and ride names stay in English. -----
 const I18N = {
 hi: {
+'Merry Christmas from Safar! 🎄': 'Safar की ओर से क्रिसमस की शुभकामनाएँ! 🎄',
+'Happy New Year from Safar! 🎉': 'Safar की ओर से नया साल मुबारक! 🎉',
+'Hide festive look': 'त्योहारी सजावट हटाएँ',
 'All your rides in one place. Right fare, right time, right place.': 'सारी राइड्स एक जगह। सही किराया, सही समय, सही जगह।',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कब', 'Leaving now': 'अभी निकलना है', 'Morning peak (8–11am)': 'सुबह की भीड़ (8–11 बजे)', 'Evening peak (5–9pm)': 'शाम की भीड़ (5–9 बजे)',
@@ -418,6 +441,9 @@ hi: {
 'Estimates only. Check the app before you book.': 'सिर्फ़ अंदाज़ा। बुक करने से पहले ऐप में देख लें।'
 },
 mr: {
+'Merry Christmas from Safar! 🎄': 'Safar कडून नाताळच्या शुभेच्छा! 🎄',
+'Happy New Year from Safar! 🎉': 'Safar कडून नवीन वर्षाच्या शुभेच्छा! 🎉',
+'Hide festive look': 'सणाची सजावट लपवा',
 'All your rides in one place. Right fare, right time, right place.': 'सगळ्या राइड्स एकाच ठिकाणी. योग्य भाडं, योग्य वेळ, योग्य ठिकाण.',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कधी', 'Leaving now': 'आत्ता निघायचंय', 'Morning peak (8–11am)': 'सकाळची गर्दी (8–11)', 'Evening peak (5–9pm)': 'संध्याकाळची गर्दी (5–9)',
@@ -803,6 +829,26 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 $('upd').textContent = UPDATED;
+// Festive look from 15 Dec to 2 Jan (Mumbai date). Christmas message until the 25th, then New Year.
+(() => {
+  let mo, d; try{ const f = new Intl.DateTimeFormat('en-GB', {month: 'numeric', day: 'numeric', timeZone: 'Asia/Kolkata'}).formatToParts(new Date());
+    mo = +f.find(x => x.type === 'month').value; d = +f.find(x => x.type === 'day').value; }catch(e){ const n = new Date(); mo = n.getMonth() + 1; d = n.getDate(); }
+  const season = (mo === 12 && d >= 15) || (mo === 1 && d <= 2);
+  let off = false; try{ off = localStorage.getItem('safar.festOff') === String(mo === 1 ? new Date().getFullYear() - 1 : new Date().getFullYear()); }catch(e){}
+  if (!season || off) return;
+  document.documentElement.classList.add('festive');
+  if (!(mo === 12 && d <= 25)) $('festMsg').textContent = 'Happy New Year from Safar! 🎉';
+  const L = $('lights'), cols = ['#e63946', '#2a9d8f', '#ffc72c', '#4cc9f0', '#f77f00'];
+  let h = '<svg preserveAspectRatio="none" viewBox="0 0 100 22"><path d="M0 4 Q5 12 10 4 T20 4 T30 4 T40 4 T50 4 T60 4 T70 4 T80 4 T90 4 T100 4" fill="none" stroke="#141414" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg>';
+  for (let i = 0; i < 20; i++) h += '<i style="left:calc(' + (i * 5 + 2.5) + '% - 4px);background:' + cols[i % 5] + ';color:' + cols[i % 5] + ';animation-delay:' + (i % 4) * .6 + 's"></i>';
+  L.innerHTML = h;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    let sn = ''; for (let i = 0; i < 14; i++) sn += '<b style="left:' + (i * 7 + 3) % 100 + '%;animation-duration:' + (5 + (i * 37) % 5) + 's;animation-delay:-' + (i * 13) % 6 + 's;transform:scale(' + (.6 + (i % 3) * .25) + ')"></b>';
+    $('snow').innerHTML = sn;
+  }
+  $('festOff').onclick = () => { document.documentElement.classList.remove('festive'); try{ localStorage.setItem('safar.festOff', String(mo === 1 ? new Date().getFullYear() - 1 : new Date().getFullYear())); }catch(e){} };
+})();
+
 // Theme: follows the phone (auto) unless the person picks dark or light
 (() => { const ICON = {auto: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
     dark: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>',
@@ -901,11 +947,15 @@ function personal(id){
   return {pct: Math.round((avg - 1) * 100), n: rows.length};
 }
 // Minutes past midnight in Mumbai, and a blend weight near the 8 am, 11 am, 5 pm and 9 pm edges (not midnight)
-function edgeBlend(){
+function edgeBlend(app){
   let m; try{ const f = new Intl.DateTimeFormat('en-GB', {hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata'}).formatToParts(new Date());
     m = +f.find(x => x.type === 'hour').value * 60 + +f.find(x => x.type === 'minute').value; }catch(e){ const d = new Date(); m = d.getHours() * 60 + d.getMinutes(); }
   for (const [h, a, b] of [[8, 'day', 'am'], [11, 'am', 'day'], [17, 'day', 'pm'], [21, 'pm', 'late']]){
-    const dt = m - h * 60; if (dt > -30 && dt < 30) return {a, b, t: (dt + 30) / 60};
+    const dt = m - h * 60;
+    // 16 Dec 2026, BKC to Mahalaxmi at 9:00 pm: Uber bikes were already at the full late-evening price,
+    // so for Uber the 9 pm change happens between 8:30 and 9:00 pm
+    if (h === 21 && app === 'uber'){ if (dt > -30 && dt < 0) return {a, b, t: (dt + 30) / 30}; continue; }
+    if (dt > -30 && dt < 30) return {a, b, t: (dt + 30) / 60};
   }
   return null;
 }
@@ -921,7 +971,7 @@ function estimate(r, km, per){
   const multFor = p => p === 'am' ? 1 : p === 'pm' ? ($('when').value === 'now' && weekendIST() && r.we ? r.we : (r.e || EVE_APP[r.app])) : p === 'night' ? (r.n || NIGHT_APP[r.app]) : p === 'late' ? (r.l || r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.wl || WKND_LATE[r.app] || 1) : 1) : (r.d || DAY_FACTOR) * ($('when').value === 'now' && weekendIST() ? (r.w || 1) : 1);
   // prices don't jump at the stroke of the hour: within 30 min of a rush-hour edge, blend the two periods
   // (14 Dec 2026: at 5:00 pm real fares sat between the afternoon and evening-rush prices)
-  const bl = $('when').value === 'now' ? edgeBlend() : null;
+  const bl = $('when').value === 'now' ? edgeBlend(r.app) : null;
   const mult = bl && bl.b === per ? multFor(bl.a) ** (1 - bl.t) * multFor(bl.b) ** bl.t : bl && bl.a === per ? multFor(bl.a) ** (1 - bl.t) * multFor(bl.b) ** bl.t : multFor(per);
   const v = peakPrice * mult;
   return {normal: v, peak: Math.max(v * 1.25, peakPrice * 1.25)};
