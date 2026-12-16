@@ -102,7 +102,7 @@ header h1{font-size:34px;margin:0}
 header p{margin:0;font-size:14px;font-weight:500}
 .check{height:10px;background:repeating-linear-gradient(90deg,#141414 0 10px,#ffc72c 10px 20px)}
 
-/* Festive look, 15 Dec to 2 Jan (Mumbai date); can be hidden */
+/* Festive look, 15 Dec to 2 Jan (Mumbai date), automatic */
 .fest-only{display:none}
 :root.festive .fest-only{display:block}
 .lights{position:relative;height:22px;margin-top:-2px;overflow:hidden;pointer-events:none}
@@ -127,7 +127,7 @@ header{position:relative}header .wrap{position:relative;z-index:1}
     <button type="button" class="themebtn" id="themeBtn" aria-label="Theme: auto" title="Theme: auto"></button>
     <label class="citybtn langbtn"><span class="sr">Language</span><select id="lang" aria-label="Language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></label>
     <p class="tag">All your rides in one place. Right fare, right time, right place.</p>
-    <div class="festbar fest-only" style="flex-basis:100%"><span id="festMsg">Merry Christmas from Safar! 🎄</span><button type="button" id="festOff">Hide festive look</button></div>
+    <div class="festbar fest-only" style="flex-basis:100%"><span id="festMsg">Merry Christmas from Safar! 🎄</span></div>
   </div>
   <div class="snow fest-only" id="snow" aria-hidden="true"></div>
   <div class="check"></div>
@@ -387,7 +387,6 @@ const I18N = {
 hi: {
 'Merry Christmas from Safar! 🎄': 'Safar की ओर से क्रिसमस की शुभकामनाएँ! 🎄',
 'Happy New Year from Safar! 🎉': 'Safar की ओर से नया साल मुबारक! 🎉',
-'Hide festive look': 'त्योहारी सजावट हटाएँ',
 'All your rides in one place. Right fare, right time, right place.': 'सारी राइड्स एक जगह। सही किराया, सही समय, सही जगह।',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कब', 'Leaving now': 'अभी निकलना है', 'Morning peak (8–11am)': 'सुबह की भीड़ (8–11 बजे)', 'Evening peak (5–9pm)': 'शाम की भीड़ (5–9 बजे)',
@@ -443,7 +442,6 @@ hi: {
 mr: {
 'Merry Christmas from Safar! 🎄': 'Safar कडून नाताळच्या शुभेच्छा! 🎄',
 'Happy New Year from Safar! 🎉': 'Safar कडून नवीन वर्षाच्या शुभेच्छा! 🎉',
-'Hide festive look': 'सणाची सजावट लपवा',
 'All your rides in one place. Right fare, right time, right place.': 'सगळ्या राइड्स एकाच ठिकाणी. योग्य भाडं, योग्य वेळ, योग्य ठिकाण.',
 'City': 'शहर', 'Language': 'भाषा', 'Mumbai': 'मुंबई', 
 'When': 'कधी', 'Leaving now': 'आत्ता निघायचंय', 'Morning peak (8–11am)': 'सकाळची गर्दी (8–11)', 'Evening peak (5–9pm)': 'संध्याकाळची गर्दी (5–9)',
@@ -834,8 +832,8 @@ $('upd').textContent = UPDATED;
   let mo, d; try{ const f = new Intl.DateTimeFormat('en-GB', {month: 'numeric', day: 'numeric', timeZone: 'Asia/Kolkata'}).formatToParts(new Date());
     mo = +f.find(x => x.type === 'month').value; d = +f.find(x => x.type === 'day').value; }catch(e){ const n = new Date(); mo = n.getMonth() + 1; d = n.getDate(); }
   const season = (mo === 12 && d >= 15) || (mo === 1 && d <= 2);
-  let off = false; try{ off = localStorage.getItem('safar.festOff') === String(mo === 1 ? new Date().getFullYear() - 1 : new Date().getFullYear()); }catch(e){}
-  if (!season || off) return;
+  try{ localStorage.removeItem('safar.festOff'); }catch(e){}
+  if (!season) return;
   document.documentElement.classList.add('festive');
   if (!(mo === 12 && d <= 25)) $('festMsg').textContent = 'Happy New Year from Safar! 🎉';
   const L = $('lights'), cols = ['#e63946', '#2a9d8f', '#ffc72c', '#4cc9f0', '#f77f00'];
@@ -846,7 +844,6 @@ $('upd').textContent = UPDATED;
     let sn = ''; for (let i = 0; i < 14; i++) sn += '<b style="left:' + (i * 7 + 3) % 100 + '%;animation-duration:' + (5 + (i * 37) % 5) + 's;animation-delay:-' + (i * 13) % 6 + 's;transform:scale(' + (.6 + (i % 3) * .25) + ')"></b>';
     $('snow').innerHTML = sn;
   }
-  $('festOff').onclick = () => { document.documentElement.classList.remove('festive'); try{ localStorage.setItem('safar.festOff', String(mo === 1 ? new Date().getFullYear() - 1 : new Date().getFullYear())); }catch(e){} };
 })();
 
 // Theme: follows the phone (auto) unless the person picks dark or light
