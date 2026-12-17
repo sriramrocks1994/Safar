@@ -414,7 +414,7 @@ hi: {
 '🛺 Autos here are {z} autos; their fares can differ slightly from Mumbai rates.': '🛺 यहाँ {z} के ऑटो चलते हैं; किराया मुंबई से थोड़ा अलग हो सकता है।',
 'Hail on the street, pay by meter': 'सड़क पर रोकें, मीटर से पैसे दें', 'Rough estimate, prices seen were mixed': 'मोटा अंदाज़ा, दाम अलग-अलग दिखे', 'Meter fare': 'मीटर किराया', 'Meter fare + small booking fee': 'मीटर किराया + थोड़ी बुकिंग फ़ीस',
 'You usually pay about the estimate ({n} rides)': 'आप अक्सर लगभग अंदाज़े जितना देते हैं ({n} राइड)', 'You usually pay {p}% less ({n} rides)': 'आप अक्सर {p}% कम देते हैं ({n} राइड)', 'You usually pay {p}% more ({n} rides)': 'आप अक्सर {p}% ज़्यादा देते हैं ({n} राइड)',
-'Pick both places from the list, or type the distance in km.': 'दोनों जगह लिस्ट से चुनें, या दूरी किमी में लिखें।', 'Pickup and drop are the same place.': 'पिकअप और ड्रॉप एक ही जगह है।', 'Working out the route…': 'रास्ता निकाल रहे हैं…',
+'Finding your places…': 'आपकी जगहें ढूँढ रहे हैं…', 'Pick both places from the list, or type the distance in km.': 'दोनों जगह लिस्ट से चुनें, या दूरी किमी में लिखें।', 'Pickup and drop are the same place.': 'पिकअप और ड्रॉप एक ही जगह है।', 'Working out the route…': 'रास्ता निकाल रहे हैं…',
 'Finding your location…': 'आपकी लोकेशन ढूँढ रहे हैं…', 'Using your current location. You can still type another area.': 'आपकी अभी की लोकेशन ली गई है। आप दूसरा इलाका भी लिख सकते हैं।',
 'Saved places': 'सेव की हुई जगहें', 'Home': 'घर', 'Work': 'ऑफ़िस', 'Other': 'दूसरी', 'Saved place': 'सेव की हुई जगह', 'Recent': 'हाल की', 'Recent places': 'हाल की जगहें',
 '📍 Pick a spot on the map': '📍 मैप पर जगह चुनें', '＋ Save my current location': '＋ अभी की लोकेशन सेव करें', '☆ Save pickup': '☆ पिकअप सेव करें', '☆ Save drop': '☆ ड्रॉप सेव करें',
@@ -469,7 +469,7 @@ mr: {
 '🛺 Autos here are {z} autos; their fares can differ slightly from Mumbai rates.': '🛺 इथे {z}च्या रिक्षा चालतात; भाडं मुंबईपेक्षा थोडं वेगळं असू शकतं.',
 'Hail on the street, pay by meter': 'रस्त्यावर थांबवा, मीटरप्रमाणे पैसे द्या', 'Rough estimate, prices seen were mixed': 'ढोबळ अंदाज, दर वेगवेगळे दिसले', 'Meter fare': 'मीटर भाडं', 'Meter fare + small booking fee': 'मीटर भाडं + थोडी बुकिंग फी',
 'You usually pay about the estimate ({n} rides)': 'तुम्ही सहसा अंदाजाइतकेच देता ({n} राइड)', 'You usually pay {p}% less ({n} rides)': 'तुम्ही सहसा {p}% कमी देता ({n} राइड)', 'You usually pay {p}% more ({n} rides)': 'तुम्ही सहसा {p}% जास्त देता ({n} राइड)',
-'Pick both places from the list, or type the distance in km.': 'दोन्ही ठिकाणं यादीतून निवडा, किंवा अंतर किमीमध्ये लिहा.', 'Pickup and drop are the same place.': 'पिकअप आणि ड्रॉप एकच ठिकाण आहे.', 'Working out the route…': 'मार्ग शोधत आहोत…',
+'Finding your places…': 'तुमची ठिकाणं शोधत आहोत…', 'Pick both places from the list, or type the distance in km.': 'दोन्ही ठिकाणं यादीतून निवडा, किंवा अंतर किमीमध्ये लिहा.', 'Pickup and drop are the same place.': 'पिकअप आणि ड्रॉप एकच ठिकाण आहे.', 'Working out the route…': 'मार्ग शोधत आहोत…',
 'Finding your location…': 'तुमचं ठिकाण शोधत आहोत…', 'Using your current location. You can still type another area.': 'तुमचं आत्ताचं ठिकाण घेतलं आहे. तुम्ही दुसरा भागही लिहू शकता.',
 'Saved places': 'सेव्ह केलेली ठिकाणं', 'Home': 'घर', 'Work': 'ऑफिस', 'Other': 'इतर', 'Saved place': 'सेव्ह केलेलं ठिकाण', 'Recent': 'अलीकडचं', 'Recent places': 'अलीकडची ठिकाणं',
 '📍 Pick a spot on the map': '📍 नकाशावर ठिकाण निवडा', '＋ Save my current location': '＋ आत्ताचं ठिकाण सेव्ह करा', '☆ Save pickup': '☆ पिकअप सेव्ह करा', '☆ Save drop': '☆ ड्रॉप सेव्ह करा',
@@ -1199,7 +1199,15 @@ function render(){
 
 $('tripForm').addEventListener('submit', async e => {
   e.preventDefault(); $('err').textContent = '';
-  const a = find($('from').value), b = find($('to').value), manual = parseFloat($('km').value);
+  const manual = parseFloat($('km').value);
+  let a = find($('from').value), b = find($('to').value);
+  // Typed a place but didn't tap a suggestion (or the tap didn't register, as on some iPhones): use the best match
+  if (!(manual > 0) && (!a || !b)){
+    $('err').textContent = t('Finding your places…');
+    if (!a) a = await guessPlace($('from'));
+    if (!b) b = await guessPlace($('to'));
+    $('err').textContent = '';
+  }
   if (!(manual > 0) && (!a || !b)){ $('err').textContent = t('Pick both places from the list, or type the distance in km.'); return; }
   if (a && b && a === b && !(manual > 0)){ $('err').textContent = t('Pickup and drop are the same place.'); return; }
   let km, src, line = null;
@@ -1289,6 +1297,29 @@ function poiSearch(q, max){
     return {ic: ty[0], name: label, sub: ty[1] + (ar ? ' · near ' + ar : ''), place: [label, r[1], r[2]]};
   });
 }
+// Best match for text the user typed without picking from the list: saved/known places, offline place list, then online search
+async function guessPlace(input){
+  const v = input.value.trim(); if (v.length < 3) return null;
+  let p = find(v);
+  if (!p){ try{ await loadPOI(CITY.id); }catch(e){}
+    const w = v.toLowerCase().replace(/[,]/g, ' ').split(/\s+/).filter(Boolean);
+    for (const q of [v.toLowerCase().replace(/,/g, ' '), v.split(',')[0].toLowerCase(), w.slice(0, 3).join(' '), w.slice(0, 2).join(' ')]){
+      if (!q || q.length < 3) continue; const hit = poiSearch(q, 1)[0]; if (hit && hit.place){ p = hit.place; break; }
+      const kp = PLACES.find(x => x[0].toLowerCase().includes(q)); if (kp){ p = kp; break; } } }
+  if (!p){
+    try{
+      const bb = BBOX[CITY.id], ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+      const j = await (await fetch('https://photon.komoot.io/api/?limit=1&lang=en&q=' + encodeURIComponent(v) + '&lat=' + CITY.center[0] + '&lon=' + CITY.center[1] + '&bbox=' + bb.join(','), {signal: ctl.signal})).json();
+      clearTimeout(tm);
+      const f = (j.features || [])[0];
+      if (f){ const pr = f.properties || {}, [lng, lat] = f.geometry.coordinates, area = pr.locality || pr.suburb || pr.district || pr.city || '';
+        const name = pr.name || [pr.housenumber, pr.street].filter(Boolean).join(' ') || v;
+        p = [name + (area && area !== name ? ', ' + area : ''), +lat.toFixed(5), +lng.toFixed(5)]; }
+    }catch(e){}
+  }
+  if (p){ input.value = p[0]; remember(p); }
+  return p || null;
+}
 function remember(p){ picked.set(p[0], p);
   const r = store.get('safar.recentPlaces', []).filter(x => x[0] !== p[0]); r.unshift(p); store.set('safar.recentPlaces', r.slice(0, 30)); }
 function bindSearch(input, box){
@@ -1361,7 +1392,7 @@ function bindSearch(input, box){
     if (it.act === 'pin'){ input.blur(); pickOnMap(input); return; }
     if (it.act === 'here'){ input.blur(); saveCurrentLocation(input); return; }
     input.value = it.place[0]; remember(it.place); });
-  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('blur', () => setTimeout(close, 400));
 }
 bindSearch($('from'), $('sug-from')); bindSearch($('to'), $('sug-to'));
 
